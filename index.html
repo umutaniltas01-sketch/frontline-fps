@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>FRONTLINE FPS</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101812;color:#fff;font-family:system-ui,Arial;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block}
+.panel{position:fixed;z-index:5;background:#101a16e8;border:1px solid #71827666;border-radius:12px;padding:12px;backdrop-filter:blur(8px)}
+#lobby{left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,390px);text-align:center}
+h1{margin:2px 0 4px;letter-spacing:3px;font-size:27px}p{color:#c5d2c8;font-size:13px;line-height:1.45}
+input,button{font:inherit;border-radius:9px;padding:11px;border:1px solid #65766b;background:#1d2b23;color:white;width:100%;margin-top:7px}
+button{background:#b6c69b;color:#172018;font-weight:800;border:0;cursor:pointer}
+button.secondary{background:#29392f;color:white;border:1px solid #66796c}
+#status{min-height:20px;color:#e6d9a6;font-size:12px;margin-top:8px}
+#hud{display:none;inset:0;pointer-events:none}
+.hudbox{position:absolute;top:12px;left:12px;background:#101a16c9;border-radius:9px;padding:8px 11px;font-size:13px}
+#ammo{left:auto;right:12px;text-align:right}
+#cross{position:absolute;left:50%;top:50%;font-size:24px;transform:translate(-50%,-50%);color:#e7eadc;text-shadow:0 1px 4px #000}
+#hint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:#101a16b8;padding:6px 10px;border-radius:8px;font-size:11px;white-space:nowrap}
+#controls{display:none;position:fixed;inset:0;z-index:4;pointer-events:none}
+#stick{position:absolute;left:22px;bottom:26px;width:126px;height:126px;border-radius:50%;background:#dce8d322;border:2px solid #e2f0dc66;pointer-events:auto}
+#nub{position:absolute;width:48px;height:48px;border-radius:50%;left:37px;top:37px;background:#dce8d388;border:1px solid #fff8}
+#fire{pointer-events:auto;position:absolute;right:24px;bottom:36px;width:78px;height:78px;border-radius:50%;background:#a73c30dd;color:white;border:2px solid #fff9;font-weight:900}
+#reload{pointer-events:auto;position:absolute;right:30px;bottom:128px;width:58px;height:42px;background:#29392f;color:white;border:1px solid #fff7}
+#lookzone{position:absolute;right:0;top:0;width:58%;height:100%;pointer-events:auto}
+#disconnect{pointer-events:auto;position:absolute;top:12px;left:50%;transform:translateX(-50%);width:auto;padding:7px 12px;background:#29392f;color:white}
+@media(pointer:fine){#controls{display:none!important}}
+.small{font-size:11px;color:#aebdb2}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="lobby" class="panel">
+ <h1>FRONTLINE</h1><div style="color:#b9c9a4;font-size:11px;letter-spacing:3px">TACTICAL FPS • 1v1 ONLINE</div>
+ <p>Ücretsiz tarayıcı prototipi. Bir oyuncu oda açar, diğeri oda koduyla katılır. İkinizin de internet bağlantısı olmalı.</p>
+ <button id="host">ODA OLUŞTUR</button>
+ <input id="room" placeholder="Arkadaşının oda kodu">
+ <button id="join" class="secondary">ODAYA KATIL</button>
+ <div id="status">Bağlantı bekleniyor…</div>
+ <div class="small">Not: Çevrimiçi bağlantı için HTTPS ve PeerJS sinyal servisi gerekir.</div>
+</div>
+<div id="hud">
+ <div class="hudbox" id="health">CAN: 100</div><div class="hudbox" id="ammo">30 / 90</div>
+ <div id="cross">+</div><div id="hint">WASD hareket • Fareyle bak • Tıkla ateş et</div>
+</div>
+<div id="controls">
+ <div id="lookzone"></div><div id="stick"><div id="nub"></div></div>
+ <button id="fire">ATEŞ</button><button id="reload">DOLDUR</button>
+ <button id="disconnect">ÇIKIŞ</button>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+let scene,camera,renderer,peer,conn,isHost=false,started=false,remote=null,remoteBody=null;
+let health=100,ammo=30,reserve=90,yaw=0,pitch=0,lastShot=0,keys={},move={x:0,y:0},touchLook=null;
+const clock=new THREE.Clock(), ray=new THREE.Raycaster();
+const status=t=>$('status').textContent=t;
+function makeScene(){
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x9aa99b);scene.fog=new THREE.Fog(0x9aa99b,22,85);
+ camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,150);camera.position.set(0,1.7,7);
+ renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;$('game').appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xdce8df,0x394335,2));
+ const sun=new THREE.DirectionalLight(0xffedcf,2.2);sun.position.set(-8,16,9);sun.castShadow=true;scene.add(sun);
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:0x46533d,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+ const grid=new THREE.GridHelper(100,50,0x59664b,0x59664b);grid.position.y=.015;scene.add(grid);
+ const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.9});
+ function box(x,y,z,sx,sy,sz,c){let m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
+ // low walls, containers, cover and watch structures
+ box(0,.7,-12,18,1.4,1,0x596354);box(-10,.7,0,1,1.4,18,0x596354);box(10,.7,0,1,1.4,18,0x596354);
+ box(0,.7,12,18,1.4,1,0x596354);box(-5,.65,-4,4,1.3,1.2,0x756b52);box(5,.65,3,4,1.3,1.2,0x756b52);
+ box(0,1,-7,3,2,2,0x596b62);box(-7,.6,7,3,1.2,2,0x6b604b);box(7,.6,-1,2,1.2,3,0x6b604b);
+ for(let i=0;i<16;i++){let x=(Math.random()-.5)*36,z=(Math.random()-.5)*36;if(Math.abs(x)<11&&Math.abs(z)<13)continue;
+ let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.25,2.3,7),mat(0x514535));trunk.position.set(x,1.15,z);scene.add(trunk);
+ let crown=new THREE.Mesh(new THREE.ConeGeometry(1.3,3.2,7),mat(0x344a35));crown.position.set(x,3.2,z);scene.add(crown)}
+ // first-person weapon model
+ const gun=new THREE.Group();camera.add(gun);gun.position.set(.32,-.28,-.58);
+ const dark=mat(0x202622),metal=mat(0x4b554e);
+ let body=new THREE.Mesh(new THREE.BoxGeometry(.16,.17,.62),dark);body.position.z=-.16;gun.add(body);
+ let barrel=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.58,8),metal);barrel.rotation.x=Math.PI/2;barrel.position.set(0,.03,-.62);gun.add(barrel);
+ let stock=new THREE.Mesh(new THREE.BoxGeometry(.13,.13,.25),dark);stock.position.set(0,-.015,.25);gun.add(stock);
+ // remote soldier placeholder
+ const avatar=new THREE.Group();const torso=new THREE.Mesh(new THREE.CylinderGeometry(.28,.34,.9,8),mat(0x46533c));torso.position.y=1.1;avatar.add(torso);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),mat(0xb29a7a));head.position.y=1.72;avatar.add(head);
+ const helmet=new THREE.Mesh(new THREE.SphereGeometry(.25,10,7),mat(0x303d2c));helmet.position.y=1.84;avatar.add(helmet);
+ const legs=new THREE.Mesh(new THREE.BoxGeometry(.48,.65,.3),mat(0x30392d));legs.position.y=.38;avatar.add(legs);avatar.visible=false;scene.add(avatar);remoteBody=avatar;
+ window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+}
+function setStatus(t){status(t)}
+function startGame(){
+ if(started)return;started=true;$('lobby').style.display='none';$('hud').style.display='block';$('controls').style.display='block';setStatus('');if(remoteBody)remoteBody.visible=true;
+ animate();
+}
+function hostRoom(){
+ if(typeof Peer==='undefined'){status('PeerJS yüklenemedi. İnternet bağlantını kontrol et.');return}
+ isHost=true;const code='FL'+Math.random().toString(36).slice(2,7).toUpperCase();$('room').value=code;
+ peer=new Peer(code);
+ status('Oda açılıyor…');
+ peer.on('open',id=>status('Oda kodun: '+id+' — arkadaşını bekliyor.'));
+ peer.on('connection',c=>{if(conn){c.close();return}conn=c;wire();});
+ peer.on('error',e=>status('Bağlantı hatası: '+e.type+'. Tekrar deneyin.'));
+}
+function joinRoom(){
+ if(typeof Peer==='undefined'){status('PeerJS yüklenemedi. İnternet bağlantını kontrol et.');return}
+ const code=$('room').value.trim().toUpperCase();if(!code){status('Önce oda kodunu yaz.');return}
+ peer=new Peer();status('Odaya bağlanılıyor…');
+ peer.on('open',()=>{conn=peer.connect(code,{reliable:true});wire()});
+ peer.on('error',e=>status('Bağlantı hatası: '+e.type+'. Oda kodunu kontrol et.'));
+}
+function wire(){
+ conn.on('open',()=>{status('Bağlandın! Maç başlıyor.');startGame();send({type:'hello'});});
+ conn.on('data',msg=>{
+  if(msg.type==='state'&&remoteBody){remoteBody.position.set(msg.x,0,msg.z);remoteBody.rotation.y=msg.yaw}
+  if(msg.type==='shot'&&msg.hit){health=Math.max(0,health-20);$('health').textContent='CAN: '+health;if(health===0){status('ELENDİN — sayfayı yenileyerek tekrar başla.');}}
+  if(msg.type==='reload'){}
+ });
+ conn.on('close',()=>{status('Rakip bağlantıyı kesti.');if(remoteBody)remoteBody.visible=false});
+ conn.on('error',()=>status('Bağlantı koptu.'));
+}
+function send(data){if(conn&&conn.open)conn.send(data)}
+function shoot(){
+ const now=performance.now();if(now-lastShot<180||!started)return;lastShot=now;
+ if(ammo<=0){$('ammo').textContent='ŞARJÖR BOŞ';return}ammo--;$('ammo').textContent=ammo+' / '+reserve;
+ ray.setFromCamera(new THREE.Vector2(0,0),camera);
+ let hit=false;
+ if(remoteBody&&remoteBody.visible){const hits=ray.intersectObject(remoteBody,true);hit=hits.length>0&&hits[0].distance<45}
+ send({type:'shot',hit});
+ // muzzle flash
+ const flash=new THREE.PointLight(0xffbd62,2,2);flash.position.copy(camera.position).add(new THREE.Vector3(.3,-.25,-.8).applyQuaternion(camera.quaternion));scene.add(flash);setTimeout(()=>scene.remove(flash),45);
+}
+function reload(){if(ammo===30||reserve<=0)return;let n=Math.min(30-ammo,reserve);ammo+=n;reserve-=n;$('ammo').textContent=ammo+' / '+reserve}
+function animate(){
+ if(!started)return;requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
+ const forward=(keys.KeyW?1:0)-(keys.KeyS?1:0)-move.y;
+ const side=(keys.KeyD?1:0)-(keys.KeyA?1:0)+move.x;
+ const dir=new THREE.Vector3(side,0,-forward);if(dir.length()>1)dir.normalize();
+ dir.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.addScaledVector(dir,dt*5);
+ camera.position.x=THREE.MathUtils.clamp(camera.position.x,-9,9);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-11,11);
+ camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
+ if(conn&&conn.open){send({type:'state',x:camera.position.x,z:camera.position.z,yaw:yaw})}
+ renderer.render(scene,camera);
+}
+function look(dx,dy){yaw-=dx*.004;pitch=THREE.MathUtils.clamp(pitch-dy*.004,-1.25,1.25)}
+$('host').onclick=hostRoom;$('join').onclick=joinRoom;
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyR')reload()});document.addEventListener('keyup',e=>keys[e.code]=false);
+document.addEventListener('mousedown',e=>{if(started&&e.button===0)shoot()});
+document.addEventListener('mousemove',e=>{if(started&&document.pointerLockElement===renderer.domElement)look(e.movementX,e.movementY)});
+$('game').addEventListener('click',()=>{if(started&&matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.()});
+$('fire').addEventListener('touchstart',e=>{e.preventDefault();shoot()},{passive:false});$('fire').onclick=shoot;$('reload').onclick=reload;$('disconnect').onclick=()=>location.reload();
+const stick=$('stick'),nub=$('nub');let stickId=null;
+stick.addEventListener('touchstart',e=>{e.preventDefault();stickId=e.changedTouches[0].identifier;stickMove(e.changedTouches[0])},{passive:false});
+stick.addEventListener('touchmove',e=>{for(const t of e.changedTouches)if(t.identifier===stickId)stickMove(t)},{passive:false});
+function stickMove(t){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=t.clientX-cx,dy=t.clientY-cy;const len=Math.hypot(dx,dy),max=42;if(len>max){dx=dx/len*max;dy=dy/len*max}nub.style.transform=`translate(${dx}px,${dy}px)`;move={x:dx/max,y:dy/max}}
+function resetStick(){stickId=null;move={x:0,y:0};nub.style.transform='translate(0,0)'}
+stick.addEventListener('touchend',resetStick);stick.addEventListener('touchcancel',resetStick);
+$('lookzone').addEventListener('touchstart',e=>{let t=e.changedTouches[0];touchLook={id:t.identifier,x:t.clientX,y:t.clientY}},{passive:true});
+$('lookzone').addEventListener('touchmove',e=>{if(!touchLook)return;for(const t of e.changedTouches)if(t.identifier===touchLook.id){look(t.clientX-touchLook.x,t.clientY-touchLook.y);touchLook.x=t.clientX;touchLook.y=t.clientY}},{passive:true});
+$('lookzone').addEventListener('touchend',()=>touchLook=null);
+makeScene();
+})();
+</script>
+</body></html>
