@@ -121,7 +121,7 @@ button.secondary{background:#29392f;color:white;border:1px solid #66796c}
 const $=id=>document.getElementById(id);
 let scene,camera,renderer,peer,conn,isHost=false,started=false,remote=null,remoteBody=null;
 let health=100,ammo=30,reserve=90,yaw=0,pitch=0,lastShot=0,keys={},move={x:0,y:0},touchLook=null;
-let singlePlayer=false,bots=[],groundWeapons=[],nearbyWeapon=null,botKills=0,weaponParts=[],rebuildSoldier=null;
+let singlePlayer=false,bots=[],groundWeapons=[],nearbyWeapon=null,botKills=0,weaponParts=[],rebuildSoldier=null,firstPersonGun=null;
 const weaponData={rifle:{name:'Taarruz Tüfeği',cost:0,damage:50,mag:30,reserve:90},smg:{name:'Hafif Makineli',cost:250,damage:28,mag:40,reserve:120},sniper:{name:'Keskin Nişancı',cost:500,damage:100,mag:5,reserve:25}};
 let currentWeapon='rifle',ownedWeapons=['rifle'],coins=500,level=1,xp=0,characterGender='male';
 try{coins=Number(localStorage.getItem('fl_coins')??500);level=Number(localStorage.getItem('fl_level')??1);xp=Number(localStorage.getItem('fl_xp')??0);ownedWeapons=JSON.parse(localStorage.getItem('fl_weapons')||'["rifle"]');characterGender=localStorage.getItem('fl_gender')||'male';}catch(e){}
@@ -132,14 +132,14 @@ let ownedSkins=['standard'],equippedSkin='standard';
 try{ownedSkins=JSON.parse(localStorage.getItem('fl_owned_skins')||'["standard"]');equippedSkin=localStorage.getItem('fl_equipped_skin')||'standard';if(!Array.isArray(ownedSkins))ownedSkins=['standard'];}catch(e){ownedSkins=['standard'];equippedSkin='standard';}
 function saveCollection(){try{localStorage.setItem('fl_owned_skins',JSON.stringify(ownedSkins));localStorage.setItem('fl_equipped_skin',equippedSkin)}catch(e){}}
 function updateMission(){const m=$('missionProgress');if(m)m.textContent='İlerleme: '+Math.min(botKills,5)+' / 5';const q=$('crateProgress');if(q)q.textContent='Yerdeki silahlar: yaklaş ve al';}
-function applyWeaponSkin(){const colors={standard:0x202622,woodland:0x536044,desert:0xb08a55,frost:0x7db8c9,ember:0x9b3828};const color=colors[equippedSkin]||colors.standard;weaponParts.forEach((part,i)=>{part.material.color.setHex(i===1&&equippedSkin==='frost'?0xc9efff:color);if(part.material.emissive){part.material.emissive.setHex(equippedSkin==='ember'?0x3b0800:0x000000);part.material.emissiveIntensity=equippedSkin==='ember'?.35:0;}});}
+function applyWeaponModel(){if(!firstPersonGun)return;const scales={rifle:[1,1,1],smg:[.86,.86,.78],sniper:[1.12,1.08,1.42]};firstPersonGun.scale.set(...(scales[currentWeapon]||scales.rifle));}\nfunction applyWeaponSkin(){const colors={standard:0x202622,woodland:0x536044,desert:0xb08a55,frost:0x7db8c9,ember:0x9b3828};const color=colors[equippedSkin]||colors.standard;weaponParts.forEach((part,i)=>{part.material.color.setHex(i===1&&equippedSkin==='frost'?0xc9efff:color);if(part.material.emissive){part.material.emissive.setHex(equippedSkin==='ember'?0x3b0800:0x000000);part.material.emissiveIntensity=equippedSkin==='ember'?.35:0;}});}
 function renderCollection(){const el=$('collectionContents');if(!el)return;el.innerHTML='<div class="section-label">GÖREVLER</div><div class="skin-item"><strong>Temizleme operasyonu</strong>5 botu yen • Ödül: 200 oyun parası + 100 XP<br>İlerleme: '+Math.min(botKills,5)+'/5</div><div class="skin-item"><strong>Savaşçı</strong>Her bot için 40 oyun parası ve 25 XP kazan.</div><div class="section-label">SİLAH KAPLAMALARI</div><div class="skin-list">'+skinCatalog.filter(s=>ownedSkins.includes(s.id)).map(s=>'<div class="skin-item '+(equippedSkin===s.id?'active':'')+'"><strong>'+s.name+'</strong>'+s.rarity+(equippedSkin===s.id?'<br>KUŞANILDI':'<br><button type="button" data-equip="'+s.id+'">KUŞAN</button>')+'</div>').join('')+'</div><div class="small">Kaplamalar silahında görünür ve bu cihazda kaydedilir.</div>';el.querySelectorAll('[data-equip]').forEach(btn=>btn.addEventListener('click',()=>{equippedSkin=btn.getAttribute('data-equip');saveCollection();applyWeaponSkin();renderCollection();}));}
 function renderShop(){
  const info=$('shopInfo');if(info)info.textContent='🪙 '+coins+' oyun parası • SEVİYE '+level+' • XP '+xp+'/'+(level*100);
  const el=$('shopContents');if(!el)return;
  const weapons=Object.entries(weaponData).map(([id,w])=>'<div class="shop-row"><div><strong>'+w.name+'</strong><br><span class="small">Hasar: '+w.damage+' • Şarjör: '+w.mag+'</span></div><button data-weapon="'+id+'">'+(ownedWeapons.includes(id)?(currentWeapon===id?'KUŞANILDI':'KUŞAN'):'🪙 '+w.cost+' AL')+'</button></div>').join('');
  el.innerHTML='<div class="section-label">SİLAHLAR</div>'+weapons+'<div class="section-label">KARAKTERİNİ SEÇ</div><div class="shop-row"><div><strong>Erkek asker</strong><br><span class="small">Yüz detaylı taktik karakter</span></div><button data-gender="male">'+(characterGender==='male'?'SEÇİLİ':'SEÇ')+'</button></div><div class="shop-row"><div><strong>Kadın asker</strong><br><span class="small">Yüz detaylı taktik karakter</span></div><button data-gender="female">'+(characterGender==='female'?'SEÇİLİ':'SEÇ')+'</button></div><p class="small">Silahlar oyun parasıyla alınır. Yerde bulduğun silahı almak için yanına yaklaş.</p>';
- el.querySelectorAll('[data-weapon]').forEach(b=>b.onclick=()=>{const id=b.dataset.weapon,w=weaponData[id];if(!ownedWeapons.includes(id)){if(coins<w.cost){status('Yeterli oyun paran yok.');return;}coins-=w.cost;ownedWeapons.push(id);}currentWeapon=id;ammo=w.mag;reserve=w.reserve;$('ammo').textContent=ammo+' / '+reserve;saveProgress();renderShop();status(w.name+' kuşanıldı.');});
+ el.querySelectorAll('[data-weapon]').forEach(b=>b.onclick=()=>{const id=b.dataset.weapon,w=weaponData[id];if(!ownedWeapons.includes(id)){if(coins<w.cost){status('Yeterli oyun paran yok.');return;}coins-=w.cost;ownedWeapons.push(id);}currentWeapon=id;ammo=w.mag;reserve=w.reserve;applyWeaponModel();$('ammo').textContent=ammo+' / '+reserve;saveProgress();renderShop();status(w.name+' kuşanıldı.');});
  el.querySelectorAll('[data-gender]').forEach(b=>b.onclick=()=>{characterGender=b.dataset.gender;saveProgress();if(remoteBody&&rebuildSoldier){scene.remove(remoteBody);remoteBody=rebuildSoldier(characterGender);remoteBody.visible=!singlePlayer;scene.add(remoteBody);}renderShop();status('Karakterin değiştirildi.');});
 }
 function createGroundWeapon(id,x,z){
@@ -147,7 +147,7 @@ function createGroundWeapon(id,x,z){
  const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,id==='sniper'?.9:.55,8),mat(0x788078));barrel.rotation.x=Math.PI/2;barrel.position.set(0,.37,id==='sniper'?.78:.55);g.add(barrel);
  const glow=new THREE.PointLight(0x9fc6a0,1.2,4);glow.position.y=.7;g.add(glow);g.position.set(x,.05,z);g.userData={weaponId:id,taken:false};scene.add(g);groundWeapons.push(g);
 }
-function pickupWeapon(g){if(!g||g.userData.taken)return;const id=g.userData.weaponId,w=weaponData[id];g.userData.taken=true;g.visible=false;currentWeapon=id;ammo=w.mag;reserve=w.reserve;$('ammo').textContent=ammo+' / '+reserve;nearbyWeapon=null;$('loot').style.display='none';status('Yerden aldın: '+w.name);renderShop();}
+function pickupWeapon(g){if(!g||g.userData.taken)return;const id=g.userData.weaponId,w=weaponData[id];g.userData.taken=true;g.visible=false;currentWeapon=id;ammo=w.mag;reserve=w.reserve;applyWeaponModel();$('ammo').textContent=ammo+' / '+reserve;nearbyWeapon=null;$('loot').style.display='none';status('Yerden aldın: '+w.name);renderShop();}
 
 
 const clock=new THREE.Clock(), ray=new THREE.Raycaster();
@@ -175,11 +175,11 @@ function makeScene(){
  let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.25,2.3,7),mat(0x514535));trunk.position.set(x,1.15,z);scene.add(trunk);
  let crown=new THREE.Mesh(new THREE.ConeGeometry(1.3,3.2,7),mat(0x344a35));crown.position.set(x,3.2,z);scene.add(crown)}
  // first-person weapon model
- const gun=new THREE.Group();camera.add(gun);gun.position.set(.48,-.34,-.72);
+ const gun=new THREE.Group();firstPersonGun=gun;camera.add(gun);gun.position.set(.48,-.34,-.72);
  const dark=mat(0x202622),metal=mat(0x4b554e);
  let body=new THREE.Mesh(new THREE.BoxGeometry(.28,.25,.92),dark);body.position.z=-.20;gun.add(body);
  let barrel=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.92,12),metal);barrel.rotation.x=Math.PI/2;barrel.position.set(0,.035,-.91);gun.add(barrel);
- let stock=new THREE.Mesh(new THREE.BoxGeometry(.22,.2,.4),dark);stock.position.set(0,-.025,.34);gun.add(stock);weaponParts=[body,barrel,stock];applyWeaponSkin();
+ let stock=new THREE.Mesh(new THREE.BoxGeometry(.22,.2,.4),dark);stock.position.set(0,-.025,.34);gun.add(stock);weaponParts=[body,barrel,stock];applyWeaponSkin();applyWeaponModel();
 
  // PUBG esintili, detaylı düşük poligon asker modeli.
  function createSoldier(teamColor=0x596847,withRifle=true,gender='male'){
