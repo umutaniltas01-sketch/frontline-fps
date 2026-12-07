@@ -159,7 +159,7 @@ function makeScene(){
  const head=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),mat(0xb29a7a));head.position.y=1.72;avatar.add(head);
  const helmet=new THREE.Mesh(new THREE.SphereGeometry(.25,10,7),mat(0x303d2c));helmet.position.y=1.84;avatar.add(helmet);
  const legs=new THREE.Mesh(new THREE.BoxGeometry(.48,.65,.3),mat(0x30392d));legs.position.y=.38;avatar.add(legs);avatar.visible=false;scene.add(avatar);remoteBody=avatar;
- const remoteGun=new THREE.Group();const rgMat=mat(0x202722);const rgBody=new THREE.Mesh(new THREE.BoxGeometry(.14,.13,.48),rgMat);rgBody.position.z=.28;remoteGun.add(rgBody);const rgBarrel=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.48,8),mat(0x657068));rgBarrel.rotation.x=Math.PI/2;rgBarrel.position.set(0,.02,.72);remoteGun.add(rgBarrel);remoteGun.position.set(.3,1.2,.22);avatar.add(remoteGun);
+ const remoteGun=new THREE.Group();const rgMat=mat(0x202722);const rgBody=new THREE.Mesh(new THREE.BoxGeometry(.14,.13,.48),rgMat);rgBody.position.z=.28;remoteGun.add(rgBody);const rgBarrel=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.48,8),mat(0x657068));rgBarrel.rotation.x=Math.PI/2;rgBarrel.position.set(0,.02,.72);remoteGun.add(rgBarrel);remoteGun.position.set(.3,1.2,.22);remoteGun.rotation.y=Math.PI;avatar.add(remoteGun);
  // Üç sandık başlangıç alanına yakın, belirgin ışık sütunlarıyla görünür.
  const cratePositions=Array.from({length:12},()=>[0,0,0]);
  cratePositions.forEach((p,i)=>{const g=new THREE.Group();const base=new THREE.Mesh(new THREE.BoxGeometry(.9,.55,.65),mat(0x5a3920));base.position.y=.3;base.castShadow=true;g.add(base);const lid=new THREE.Mesh(new THREE.BoxGeometry(.94,.18,.69),new THREE.MeshStandardMaterial({color:0xb58a36,metalness:.35,roughness:.4,emissive:0x8a5b10,emissiveIntensity:.9}));lid.position.y=.66;g.add(lid);const band=new THREE.Mesh(new THREE.BoxGeometry(.12,.72,.72),mat(0xd4b45b));band.position.set(0,.36,0);g.add(band);const glow=new THREE.PointLight(0xffc84d,2.2,9);glow.position.y=1.1;g.add(glow);const beam=new THREE.Mesh(new THREE.CylinderGeometry(.09,.22,5.8,10,1,true),new THREE.MeshBasicMaterial({color:0xffd36a,transparent:true,opacity:.22,depthWrite:false}));beam.position.y=3.8;g.add(beam);const ring=new THREE.Mesh(new THREE.TorusGeometry(.85,.055,8,28),new THREE.MeshBasicMaterial({color:0xffd36a}));ring.rotation.x=Math.PI/2;ring.position.y=.05;g.add(ring);g.position.set(p[0],p[1],p[2]);g.userData={opened:false};scene.add(g);crates.push(g);});
@@ -243,7 +243,7 @@ function shoot(){
  // muzzle flash
  const flash=new THREE.PointLight(0xffbd62,2,2);flash.position.copy(camera.position).add(new THREE.Vector3(.3,-.25,-.8).applyQuaternion(camera.quaternion));scene.add(flash);setTimeout(()=>scene.remove(flash),45);
 }
-function showTracer(from,to,color=0xffd36a){const geo=new THREE.BufferGeometry().setFromPoints([from,to]);const line=new THREE.Line(geo,new THREE.LineBasicMaterial({color,transparent:true,opacity:.95}));scene.add(line);setTimeout(()=>{scene.remove(line);geo.dispose();line.material.dispose();},180);}
+function showTracer(from,to,color=0xffd36a){const geo=new THREE.BufferGeometry().setFromPoints([from,to]);const line=new THREE.Line(geo,new THREE.LineBasicMaterial({color,transparent:true,opacity:1}));scene.add(line);const mark=new THREE.Mesh(new THREE.SphereGeometry(.18,8,8),new THREE.MeshBasicMaterial({color:0xff5533}));mark.position.copy(to);scene.add(mark);setTimeout(()=>{scene.remove(line);scene.remove(mark);geo.dispose();line.material.dispose();mark.geometry.dispose();mark.material.dispose();},360);}
 function reload(){if(ammo===30||reserve<=0)return;let n=Math.min(30-ammo,reserve);ammo+=n;reserve-=n;$('ammo').textContent=ammo+' / '+reserve}
 function animate(){
  if(!started)return;requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
@@ -273,7 +273,7 @@ function animate(){
    if(dist<19&&b.userData.shotCooldown<=0){
     b.userData.shotCooldown=1.0+Math.random()*1.1;
     if(Math.random()<.62){
-     const muzzle=new THREE.Vector3(b.position.x+.3,1.35,b.position.z+.45).applyAxisAngle(new THREE.Vector3(0,1,0),b.rotation.y).add(new THREE.Vector3(-.3,0,-.45));
+     const muzzle=new THREE.Vector3(.3,1.35,.7).applyAxisAngle(new THREE.Vector3(0,1,0),b.rotation.y).add(b.position);
      const impact=isPlayer?camera.position.clone():new THREE.Vector3(target.position.x,1.1,target.position.z);
      showTracer(muzzle,impact,0xffd36a);
      if(isPlayer){health=Math.max(0,health-7);$('health').textContent='CAN: '+health;if(health===0)status('ELENDİN • Yeniden başlamak için sayfayı yenile.');}
