@@ -33,10 +33,11 @@ button.secondary{background:#29392f;color:white;border:1px solid #66796c}
 <div id="game"></div>
 <div id="lobby" class="panel">
  <h1>FRONTLINE</h1><div style="color:#b9c9a4;font-size:11px;letter-spacing:3px">TACTICAL FPS • 1v1 ONLINE</div>
- <p>Ücretsiz tarayıcı prototipi. Bir oyuncu oda açar, diğeri oda koduyla katılır. İkinizin de internet bağlantısı olmalı.</p>
- <button id="host">ODA OLUŞTUR</button>
+ <p>Mobil tarayıcı için taktik FPS prototipi. Eğitim alanında 10 bota karşı savaş veya arkadaşınla çevrimiçi oyna.</p>
+ <button id="single">TEK OYUNCULU • 10 BOT</button>
+ <button id="host" class="secondary">ÇEVRİMİÇİ ODA OLUŞTUR</button>
  <input id="room" placeholder="Arkadaşının oda kodu">
- <button id="join" class="secondary">ODAYA KATIL</button>
+ <button id="join" class="secondary">ÇEVRİMİÇİ ODAYA KATIL</button>
  <div id="status">Bağlantı bekleniyor…</div>
  <div class="small">Not: Çevrimiçi bağlantı için HTTPS ve PeerJS sinyal servisi gerekir.</div>
 </div>
@@ -56,6 +57,7 @@ button.secondary{background:#29392f;color:white;border:1px solid #66796c}
 const $=id=>document.getElementById(id);
 let scene,camera,renderer,peer,conn,isHost=false,started=false,remote=null,remoteBody=null;
 let health=100,ammo=30,reserve=90,yaw=0,pitch=0,lastShot=0,keys={},move={x:0,y:0},touchLook=null;
+let singlePlayer=false,bots=[];
 const clock=new THREE.Clock(), ray=new THREE.Raycaster();
 const status=t=>$('status').textContent=t;
 function makeScene(){
@@ -86,12 +88,32 @@ function makeScene(){
  const head=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),mat(0xb29a7a));head.position.y=1.72;avatar.add(head);
  const helmet=new THREE.Mesh(new THREE.SphereGeometry(.25,10,7),mat(0x303d2c));helmet.position.y=1.84;avatar.add(helmet);
  const legs=new THREE.Mesh(new THREE.BoxGeometry(.48,.65,.3),mat(0x30392d));legs.position.y=.38;avatar.add(legs);avatar.visible=false;scene.add(avatar);remoteBody=avatar;
+ // Tek oyunculu eğitim modu için 10 yapay zekâ hedefi
+ for(let i=0;i<10;i++){
+  const bot=new THREE.Group();
+  const uniform=new THREE.Mesh(new THREE.CylinderGeometry(.28,.34,.9,8),mat(0x65734b));uniform.position.y=1.05;bot.add(uniform);
+  const face=new THREE.Mesh(new THREE.SphereGeometry(.2,10,8),mat(0xb99b7b));face.position.y=1.68;bot.add(face);
+  const helmetBot=new THREE.Mesh(new THREE.SphereGeometry(.23,10,7),mat(0x303b2b));helmetBot.position.y=1.8;bot.add(helmetBot);
+  const legsBot=new THREE.Mesh(new THREE.BoxGeometry(.46,.65,.3),mat(0x30392d));legsBot.position.y=.35;bot.add(legsBot);
+  bot.position.set((Math.random()-.5)*14,0,(Math.random()-.5)*18-2);
+  bot.userData={hp:100,alive:true,phase:Math.random()*6.28};
+  bot.visible=false;scene.add(bot);bots.push(bot);
+ }
  window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 }
 function setStatus(t){status(t)}
 function startGame(){
- if(started)return;started=true;$('lobby').style.display='none';$('hud').style.display='block';$('controls').style.display='block';setStatus('');if(remoteBody)remoteBody.visible=true;
+ if(started)return;started=true;$('lobby').style.display='none';$('hud').style.display='block';$('controls').style.display='block';setStatus('');
+ if(remoteBody)remoteBody.visible=!singlePlayer;
+ bots.forEach(b=>b.visible=singlePlayer&&b.userData.alive);
+ $('hint').textContent=singlePlayer?'10 BOTLU EĞİTİM • Joystick ile hareket et, sağ taraftan bak':'Joystick ile hareket et • sağ taraftan bak';
  animate();
+}
+function startSinglePlayer(){
+ singlePlayer=true;health=100;ammo=30;reserve=90;
+ $('health').textContent='CAN: 100';$('ammo').textContent='30 / 90';
+ bots.forEach(b=>{b.userData.hp=100;b.userData.alive=true;b.visible=true;b.position.set((Math.random()-.5)*14,0,(Math.random()-.5)*18-2)});
+ startGame();status('Eğitim başladı: 10 bot seni bekliyor!');
 }
 function hostRoom(){
  if(typeof Peer==='undefined'){status('PeerJS yüklenemedi. İnternet bağlantını kontrol et.');return}
@@ -125,8 +147,17 @@ function shoot(){
  if(ammo<=0){$('ammo').textContent='ŞARJÖR BOŞ';return}ammo--;$('ammo').textContent=ammo+' / '+reserve;
  ray.setFromCamera(new THREE.Vector2(0,0),camera);
  let hit=false;
- if(remoteBody&&remoteBody.visible){const hits=ray.intersectObject(remoteBody,true);hit=hits.length>0&&hits[0].distance<45}
- send({type:'shot',hit});
+ if(singlePlayer){
+  const targets=bots.filter(b=>b.visible&&b.userData.alive);
+  const hits=ray.intersectObjects(targets,true);
+  if(hits.length&&hits[0].distance<55){
+   let target=hits[0].object;while(target.parent&&!target.userData.hp)target=target.parent;
+   if(target.userData.hp){target.userData.hp-=50;hit=true;if(target.userData.hp<=0){target.userData.alive=false;target.visible=false;const left=bots.filter(b=>b.userData.alive).length;status(left===0?'GÖREV TAMAMLANDI! TÜM BOTLARI YENDİN.':'Bot etkisiz hale getirildi • Kalan: '+left);}}
+  }
+ }else{
+  if(remoteBody&&remoteBody.visible){const hits=ray.intersectObject(remoteBody,true);hit=hits.length>0&&hits[0].distance<45}
+  send({type:'shot',hit});
+ }
  // muzzle flash
  const flash=new THREE.PointLight(0xffbd62,2,2);flash.position.copy(camera.position).add(new THREE.Vector3(.3,-.25,-.8).applyQuaternion(camera.quaternion));scene.add(flash);setTimeout(()=>scene.remove(flash),45);
 }
@@ -139,11 +170,20 @@ function animate(){
  dir.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.addScaledVector(dir,dt*5);
  camera.position.x=THREE.MathUtils.clamp(camera.position.x,-9,9);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-11,11);
  camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
- if(conn&&conn.open){send({type:'state',x:camera.position.x,z:camera.position.z,yaw:yaw})}
+ if(conn&&conn.open&&!singlePlayer){send({type:'state',x:camera.position.x,z:camera.position.z,yaw:yaw})}
+ if(singlePlayer){
+  bots.forEach(b=>{
+   if(!b.userData.alive)return;
+   const dx=camera.position.x-b.position.x,dz=camera.position.z-b.position.z,dist=Math.hypot(dx,dz);
+   if(dist>3){const step=dt*(dist>8?1.15:.45);b.position.x+=dx/dist*step;b.position.z+=dz/dist*step;}
+   b.rotation.y=Math.atan2(dx,dz);
+   if(dist<2.5&&Math.random()<dt*.18){health=Math.max(0,health-1);$('health').textContent='CAN: '+health;if(health===0)status('ELENDİN • Yeniden başlamak için sayfayı yenile.');}
+  });
+ }
  renderer.render(scene,camera);
 }
 function look(dx,dy){yaw-=dx*.004;pitch=THREE.MathUtils.clamp(pitch-dy*.004,-1.25,1.25)}
-$('host').onclick=hostRoom;$('join').onclick=joinRoom;
+$('single').onclick=startSinglePlayer;$('host').onclick=hostRoom;$('join').onclick=joinRoom;
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyR')reload()});document.addEventListener('keyup',e=>keys[e.code]=false);
 document.addEventListener('mousedown',e=>{if(started&&e.button===0)shoot()});
 document.addEventListener('mousemove',e=>{if(started&&document.pointerLockElement===renderer.domElement)look(e.movementX,e.movementY)});
