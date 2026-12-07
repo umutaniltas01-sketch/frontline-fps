@@ -170,7 +170,7 @@ function makeScene(){
   const face=new THREE.Mesh(new THREE.SphereGeometry(.2,10,8),mat(0xb99b7b));face.position.y=1.68;bot.add(face);
   const helmetBot=new THREE.Mesh(new THREE.SphereGeometry(.23,10,7),mat(0x303b2b));helmetBot.position.y=1.8;bot.add(helmetBot);
   const legsBot=new THREE.Mesh(new THREE.BoxGeometry(.46,.65,.3),mat(0x30392d));legsBot.position.y=.35;bot.add(legsBot);const botGun=new THREE.Group();const bgBody=new THREE.Mesh(new THREE.BoxGeometry(.14,.13,.48),mat(0x202722));bgBody.position.z=.28;botGun.add(bgBody);const bgBarrel=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.48,8),mat(0x657068));bgBarrel.rotation.x=Math.PI/2;bgBarrel.position.set(0,.02,.72);botGun.add(bgBarrel);botGun.position.set(.3,1.2,.22);bot.add(botGun);
-  const spawnPoints=[[-95,0,-90],[95,0,-90],[-95,0,90],[95,0,90],[-65,0,0],[65,0,0],[-30,0,-110],[30,0,110],[0,0,-70],[0,0,70]];
+  const spawnPoints=[[-35,0,-35],[35,0,-35],[-35,0,35],[35,0,35],[-48,0,0],[48,0,0],[-15,0,-48],[15,0,48],[0,0,-30],[0,0,30]];
   bot.position.set(spawnPoints[i][0],0,spawnPoints[i][2]);
   bot.userData={hp:100,alive:true,team:i%2,phase:Math.random()*6.28,shotCooldown:1+Math.random()*2};
   bot.visible=false;scene.add(bot);bots.push(bot);
@@ -193,7 +193,7 @@ function startSinglePlayer(){
  for(let i=spots.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[spots[i],spots[j]]=[spots[j],spots[i]];}
  crates.forEach((g,i)=>{g.userData.opened=false;g.visible=true;const p=spots[i];g.position.set(p[0],0,p[1]);});updateMission();
  $('health').textContent='CAN: 100';$('ammo').textContent='30 / 90';
- const spawnPoints=[[-95,0,-90],[95,0,-90],[-95,0,90],[95,0,90],[-65,0,0],[65,0,0],[-30,0,-110],[30,0,110],[0,0,-70],[0,0,70]];
+ const spawnPoints=[[-35,0,-35],[35,0,-35],[-35,0,35],[35,0,35],[-48,0,0],[48,0,0],[-15,0,-48],[15,0,48],[0,0,-30],[0,0,30]];
  bots.forEach((b,i)=>{b.userData.hp=100;b.userData.alive=true;b.userData.team=i%2;b.userData.shotCooldown=1+Math.random()*2;b.visible=true;b.position.set(spawnPoints[i][0],0,spawnPoints[i][2]);});
  startGame();status('Eğitim başladı: 10 bot ve 12 gizli sandık seni bekliyor!');
 }
