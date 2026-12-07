@@ -5,6 +5,29 @@
 <title>FRONTLINE FPS</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101812;color:#fff;font-family:system-ui,Arial;touch-action:none}
+body:before{content:"";position:fixed;inset:0;z-index:2;pointer-events:none;background:linear-gradient(110deg,#07100be8 0%,#0c1712c9 48%,#10181270 100%),radial-gradient(ellipse at 78% 48%,#73856855,transparent 55%)}
+#lobby{width:min(94vw,510px);padding:22px;text-align:left;background:linear-gradient(145deg,#111c17f5,#17241ceF);border:1px solid #a8b99a55;box-shadow:0 24px 80px #000b;border-radius:18px;z-index:8}
+.menu-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px}
+.brand-mark{font-size:10px;letter-spacing:3px;color:#c6d6b2;font-weight:800}
+.live-tag{font-size:9px;letter-spacing:1.5px;color:#d7e2c8;border:1px solid #81966c66;border-radius:20px;padding:6px 9px}
+.menu-title{font-size:clamp(30px,8vw,44px);font-weight:950;letter-spacing:4px;line-height:1;margin:5px 0;color:#f1f3e9;text-shadow:0 4px 22px #000}
+.menu-sub{font-size:10px;letter-spacing:3px;color:#a8bb91;font-weight:800}
+.menu-copy{font-size:12px;color:#bdcabb;line-height:1.5;margin:12px 0 17px}
+.section-label{font-size:9px;letter-spacing:2px;color:#91a58c;font-weight:900;margin:15px 0 8px}
+.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mode-tile{margin:0;min-height:66px;text-align:left;padding:10px 12px;background:linear-gradient(135deg,#2a3a2e,#1b2921);border:1px solid #81957955;color:#f0f2e8;border-radius:10px}
+.mode-tile strong{display:block;font-size:12px;letter-spacing:.5px}
+.mode-tile span{display:block;font-size:9px;color:#b4c2ae;font-weight:500;margin-top:4px}
+.mode-tile.primary{background:linear-gradient(135deg,#c5d5a6,#8fa77c);color:#172018}
+.mode-tile.primary span{color:#31402e}
+.mode-tile:disabled{opacity:.48;filter:saturate(.45);cursor:not-allowed}
+.menu-divider{height:1px;background:#87998233;margin:15px 0}
+.online-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.online-row button{margin:0}
+#room{margin-top:8px;background:#0b130f;border-color:#566c59}
+#status{min-height:18px;color:#e6d9a6;font-size:11px;margin-top:9px}
+.menu-foot{font-size:9px;color:#849487;line-height:1.45;margin-top:10px}
+@media(max-width:420px){#lobby{padding:17px}.menu-copy{margin:9px 0 12px}.mode-tile{min-height:60px;padding:9px}.section-label{margin-top:12px}}
 #game{position:fixed;inset:0}canvas{display:block}
 .panel{position:fixed;z-index:5;background:#101a16e8;border:1px solid #71827666;border-radius:12px;padding:12px;backdrop-filter:blur(8px)}
 #lobby{left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,390px);text-align:center}
@@ -32,14 +55,22 @@ button.secondary{background:#29392f;color:white;border:1px solid #66796c}
 <body>
 <div id="game"></div>
 <div id="lobby" class="panel">
- <h1>FRONTLINE</h1><div style="color:#b9c9a4;font-size:11px;letter-spacing:3px">TACTICAL FPS • 1v1 ONLINE</div>
- <p>Mobil tarayıcı için taktik FPS prototipi. Eğitim alanında 10 bota karşı savaş veya arkadaşınla çevrimiçi oyna.</p>
- <button id="single">TEK OYUNCULU • 10 BOT</button>
- <button id="host" class="secondary">ÇEVRİMİÇİ ODA OLUŞTUR</button>
+ <div class="menu-top"><div class="brand-mark">FRONTLINE STUDIOS</div><div class="live-tag">● TACTICAL COMBAT</div></div>
+ <div class="menu-title">FRONTLINE</div><div class="menu-sub">FPS • COMBAT OPERATIONS</div>
+ <div class="menu-copy">Savaş alanına hoş geldin. Modunu seç, ekipmanını hazırla ve göreve başla.</div>
+ <div class="section-label">OYUN MODLARI</div>
+ <div class="mode-grid">
+  <button id="single" class="mode-tile primary"><strong>TEK OYUNCULU</strong><span>10 bot • Eğitim görevi</span></button>
+  <button class="mode-tile" disabled><strong>ÇOK OYUNCULU</strong><span>32 oyuncu • Yakında</span></button>
+  <button class="mode-tile" disabled><strong>BATTLE ROYALE</strong><span>Hayatta kal • Yakında</span></button>
+  <button class="mode-tile" disabled><strong>OPERASYONLAR</strong><span>Harita ve görevler • Yakında</span></button>
+ </div>
+ <div class="menu-divider"></div>
+ <div class="section-label">ARKADAŞINLA OYNA • DENEYSEL 1v1</div>
+ <div class="online-row"><button id="host" class="secondary">ODA OLUŞTUR</button><button id="join" class="secondary">ODAYA KATIL</button></div>
  <input id="room" placeholder="Arkadaşının oda kodu">
- <button id="join" class="secondary">ÇEVRİMİÇİ ODAYA KATIL</button>
- <div id="status">Bağlantı bekleniyor…</div>
- <div class="small">Not: Çevrimiçi bağlantı için HTTPS ve PeerJS sinyal servisi gerekir.</div>
+ <div id="status">Eğitim modu hazır.</div>
+ <div class="menu-foot">Çok oyunculu 32 kişilik mod ve Battle Royale henüz geliştirme aşamasında. Bu sürüm mobil tarayıcı prototipidir.</div>
 </div>
 <div id="hud">
  <div class="hudbox" id="health">CAN: 100</div><div class="hudbox" id="ammo">30 / 90</div>
@@ -106,7 +137,7 @@ function startGame(){
  if(started)return;started=true;$('lobby').style.display='none';$('hud').style.display='block';$('controls').style.display='block';setStatus('');
  if(remoteBody)remoteBody.visible=!singlePlayer;
  bots.forEach(b=>b.visible=singlePlayer&&b.userData.alive);
- $('hint').textContent=singlePlayer?'10 BOTLU EĞİTİM • Joystick ile hareket et, sağ taraftan bak':'Joystick ile hareket et • sağ taraftan bak';
+ $('hint').textContent=singlePlayer?'10 BOTLU EĞİTİM • Sol joystick ile hareket et, sağdan bak':'Joystick ile hareket et • sağ taraftan bak';
  animate();
 }
 function startSinglePlayer(){
