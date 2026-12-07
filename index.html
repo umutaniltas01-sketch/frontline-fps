@@ -230,23 +230,23 @@ const status=t=>$('status').textContent=t;
 function makeScene(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0x87978b);scene.fog=new THREE.FogExp2(0x87978b,0.0019);
  camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,650);camera.position.set(0,1.7,7);scene.add(camera);
- renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.35));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;$('game').appendChild(renderer.domElement);
- scene.add(new THREE.HemisphereLight(0xdce8df,0x394335,2));
- const sun=new THREE.DirectionalLight(0xffedcf,2.45);sun.position.set(-8,16,9);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-220;sun.shadow.camera.right=220;sun.shadow.camera.top=220;sun.shadow.camera.bottom=-220;sun.shadow.bias=-0.00015;scene.add(sun);
+ renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);const mobileQuality=matchMedia('(max-width: 700px)').matches;renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,mobileQuality?1.25:1.65));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.06;renderer.info.autoReset=true;$('game').appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xdce8df,0x394335,2.15));const fillLight=new THREE.DirectionalLight(0xb8c9dc,.38);fillLight.position.set(12,8,-10);scene.add(fillLight);
+ const sun=new THREE.DirectionalLight(0xffedcf,2.45);sun.position.set(-8,16,9);sun.castShadow=true;sun.shadow.mapSize.set(mobileQuality?1024:2048,mobileQuality?1024:2048);sun.shadow.camera.left=-220;sun.shadow.camera.right=220;sun.shadow.camera.top=220;sun.shadow.camera.bottom=-220;sun.shadow.bias=-0.00015;scene.add(sun);
  // Prosedürel arazi dokusu: düz, tek renkli zemin yerine doğal çim/toprak görünümü.
  const terrainCanvas=document.createElement('canvas');terrainCanvas.width=512;terrainCanvas.height=512;
- const terrainCtx=terrainCanvas.getContext('2d'),terrainPixels=terrainCtx.createImageData(512,512);
+ const terrainCtx=terrainCanvas.getContext('2d'),terrainPixels=terrainCtx.createImageData(512,512),bumpCanvas=document.createElement('canvas');bumpCanvas.width=512;bumpCanvas.height=512;const bumpCtx=bumpCanvas.getContext('2d'),bumpPixels=bumpCtx.createImageData(512,512);
  for(let i=0;i<terrainPixels.data.length;i+=4){
   const n=(Math.random()-.5)*34,patch=Math.random();
   terrainPixels.data[i]=Math.max(0,Math.min(255,73+n+(patch>.94?18:0)));
   terrainPixels.data[i+1]=Math.max(0,Math.min(255,91+n+(patch>.94?13:0)));
   terrainPixels.data[i+2]=Math.max(0,Math.min(255,57+n));
-  terrainPixels.data[i+3]=255;
+  terrainPixels.data[i+3]=255;const shade=Math.max(0,Math.min(255,128+n*2+(patch>.94?28:0)));bumpPixels.data[i]=bumpPixels.data[i+1]=bumpPixels.data[i+2]=shade;bumpPixels.data[i+3]=255;
  }
- terrainCtx.putImageData(terrainPixels,0,0);
- const terrainTexture=new THREE.CanvasTexture(terrainCanvas);terrainTexture.wrapS=terrainTexture.wrapT=THREE.RepeatWrapping;
- terrainTexture.repeat.set(18,18);terrainTexture.colorSpace=THREE.SRGBColorSpace;terrainTexture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
- const ground=new THREE.Mesh(new THREE.PlaneGeometry(420,420),new THREE.MeshStandardMaterial({color:0xffffff,map:terrainTexture,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+ terrainCtx.putImageData(terrainPixels,0,0);bumpCtx.putImageData(bumpPixels,0,0);
+ const terrainTexture=new THREE.CanvasTexture(terrainCanvas),terrainBump=new THREE.CanvasTexture(bumpCanvas);for(const tex of [terrainTexture,terrainBump]){tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(18,18);tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());}terrainTexture.colorSpace=THREE.SRGBColorSpace;
+ terrainTexture.colorSpace=THREE.SRGBColorSpace;
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(420,420),new THREE.MeshStandardMaterial({color:0xffffff,map:terrainTexture,bumpMap:terrainBump,bumpScale:.075,roughness:.96,metalness:0}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
  // Görsel geliştirme: test ızgarası kaldırıldı; doğal kaya kümeleri eklendi.
  for(let i=0;i<115;i++){
   const x=(Math.random()-.5)*390,z=(Math.random()-.5)*390;
