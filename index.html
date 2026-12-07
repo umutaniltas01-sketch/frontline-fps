@@ -399,8 +399,47 @@ function animate(){
 }
 function look(dx,dy){yaw-=dx*.004;pitch=THREE.MathUtils.clamp(pitch-dy*.004,-1.25,1.25)}
 let selectedGameMode='single',selectedMapId='border';
+const mapCatalog={
+ single:[
+  {id:'border',name:'SINIR HATTI',desc:'Geniş kırsal eğitim alanı • 10 bot',available:true,state:'HAZIR',art:'',meta:'Kırsal alan • Binalar • Ana yollar'},
+  {id:'desert',name:'ÇÖL ÜSSÜ',desc:'Kurak arazi ve askerî üs',available:false,state:'YAKINDA',art:'desert',meta:'Açık çöl • Uzun menzil çatışmaları'},
+  {id:'forest',name:'ORMAN VADİSİ',desc:'Yoğun orman ve pusu noktaları',available:false,state:'YAKINDA',art:'forest',meta:'Sık orman • Tepeler • Gizlilik'}
+ ],
+ ops:[
+  {id:'border',name:'SINIR HATTI OPERASYONU',desc:'Mevcut haritada 10 botlu görev savaşı',available:true,state:'HAZIR',art:'',meta:'Görev • 10 bot • Silah toplama'},
+  {id:'desert',name:'LİMAN BASKINI',desc:'Liman ve depo bölgesine operasyon',available:false,state:'YAKINDA',art:'desert',meta:'Depolar • Rıhtım • Baskın'},
+  {id:'forest',name:'DAĞ KARAKOLU',desc:'Dağlık bölgede gizli görev',available:false,state:'YAKINDA',art:'forest',meta:'Dağ • Orman • Gizli görev'}
+ ],
+ multi:[
+  {id:'border',name:'SINIR HATTI • 1v1',desc:'Mevcut deneysel eşler arası 1v1 alanı',available:true,state:'DENEYSEL',art:'',meta:'1v1 • Oda kur / odaya katıl'},
+  {id:'desert',name:'ŞEHİR MERKEZİ',desc:'Çok oyunculu şehir haritası',available:false,state:'YAKINDA',art:'desert',meta:'Şehir • Sokak çatışması'},
+  {id:'forest',name:'EĞİTİM TESİSİ',desc:'Çok oyunculu eğitim alanı',available:false,state:'YAKINDA',art:'forest',meta:'Yakın mesafe • Takım savaşı'}
+ ],
+ br:[
+  {id:'border',name:'ADA • ANA KIYI',desc:'Battle Royale ada haritası tasarım aşamasında',available:false,state:'GELİŞTİRİLİYOR',art:'',meta:'Ada • Güvenli alan • Yağma'},
+  {id:'desert',name:'ÇÖL ADASI',desc:'Çöl temalı hayatta kalma haritası',available:false,state:'YAKINDA',art:'desert',meta:'Çöl • Yerleşim • Açık alan'},
+  {id:'forest',name:'ORMAN ADASI',desc:'Orman temalı hayatta kalma haritası',available:false,state:'YAKINDA',art:'forest',meta:'Orman • Tepeler • Kıyı'}
+ ]
+};
+function renderModeMaps(mode){
+ const items=mapCatalog[mode];
+ document.querySelectorAll('.map-option').forEach((b,i)=>{
+  const m=items[i];b.dataset.map=m.id;b.disabled=!m.available;
+  b.classList.toggle('locked',!m.available);b.classList.remove('selected');
+  const art=b.querySelector('.map-art');art.className='map-art'+(m.art?' '+m.art:'');
+  art.querySelector('span').textContent=m.name;
+  b.querySelector('.map-state').textContent=m.state;
+  b.querySelector('.map-meta').textContent=m.meta;
+  b.onclick=()=>{if(!m.available)return;selectedMapId=m.id;document.querySelectorAll('.map-option').forEach(x=>x.classList.toggle('selected',x===b));$('selectedMapTitle').textContent=m.name;$('selectedMapDesc').textContent=m.desc;$('mapStart').disabled=false;};
+ });
+ selectedMapId=items.find(m=>m.available)?.id||'';
+ const chosen=items.find(m=>m.id===selectedMapId);
+ $('selectedMapTitle').textContent=chosen?chosen.name:'HARİTA HAZIRLANIYOR';
+ $('selectedMapDesc').textContent=chosen?chosen.desc:'Bu mod için oynanabilir harita henüz hazır değil.';
+ document.querySelectorAll('.map-option').forEach(b=>b.classList.toggle('selected',!!chosen&&b.dataset.map===chosen.id));
+}
 function openMapSelect(mode='single'){
- selectedGameMode=mode;selectedMapId='border';
+ selectedGameMode=mode;selectedMapId='border';renderModeMaps(mode);
  $('mapSelect').style.display='flex';$('lobby').style.display='none';
  document.querySelectorAll('.map-mode').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));
  document.querySelectorAll('.map-option').forEach(b=>b.classList.toggle('selected',b.dataset.map==='border'));
@@ -409,7 +448,7 @@ function openMapSelect(mode='single'){
  $('selectedMapTitle').textContent='SINIR HATTI';
  $('selectedMapDesc').textContent=mode==='ops'?'Görev tabanlı bot savaşı için mevcut kırsal harita.':mode==='multi'?'Deneysel 1v1 bağlantı için mevcut savaş alanı.':mode==='br'?'Battle Royale harita alanı geliştirme aşamasında.':'Şu an oynanabilir harita. 10 bot, yerde silahlar ve görev sistemi.';
  $('mapStart').textContent=mode==='multi'?'1v1 ODA SEÇENEKLERİ ▶':mode==='br'?'YAKINDA':'MAÇA BAŞLA ▶';
- $('mapStart').disabled=mode==='br';$('mapStart').style.opacity=mode==='br'?'.5':'1';
+ $('mapStart').disabled=mode==='br'||!selectedMapId;$('mapStart').style.opacity=$('mapStart').disabled?'.5':'1';
  $('mapFoot').textContent=mode==='br'?'Battle Royale modu ve ayrı ada haritası henüz geliştirilmedi.':'Çöl Üssü ve Orman Vadisi harita tasarımları sıradaki aşamada.';
 }
 $('single').onclick=()=>openMapSelect('single');
@@ -419,7 +458,7 @@ $('brMode').onclick=()=>openMapSelect('br');
 document.querySelectorAll('.map-mode').forEach(b=>b.onclick=()=>openMapSelect(b.dataset.mode));
 $('mapBack').onclick=()=>{$('mapSelect').style.display='none';$('lobby').style.display='block';};
 $('mapStart').onclick=()=>{
- if(selectedGameMode==='br')return;
+ if(selectedGameMode==='br'||!selectedMapId)return;
  $('mapSelect').style.display='none';
  if(selectedGameMode==='multi'){$('lobby').style.display='block';status('Sınır Hattı seçildi. Deneysel 1v1 için oda oluştur veya oda koduna katıl.');return;}
  $('lobby').style.display='none';
