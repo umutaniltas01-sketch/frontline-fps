@@ -260,7 +260,13 @@ function makeScene(){
  const dark=mat(0x202622),metal=mat(0x4b554e);
  let body=new THREE.Mesh(new THREE.BoxGeometry(.28,.25,.92),dark);body.position.z=-.20;gun.add(body);
  let barrel=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.92,12),metal);barrel.rotation.x=Math.PI/2;barrel.position.set(0,.035,-.91);gun.add(barrel);
- let stock=new THREE.Mesh(new THREE.BoxGeometry(.22,.2,.4),dark);stock.position.set(0,-.025,.34);gun.add(stock);weaponParts=[body,barrel,stock];applyWeaponSkin();applyWeaponModel();
+ let stock=new THREE.Mesh(new THREE.BoxGeometry(.22,.2,.4),dark);stock.position.set(0,-.025,.34);gun.add(stock);
+ const handguard=new THREE.Mesh(new THREE.BoxGeometry(.19,.17,.48),dark);handguard.position.set(0,-.015,-.56);gun.add(handguard);
+ const magazine=new THREE.Mesh(new THREE.BoxGeometry(.14,.3,.2),dark);magazine.position.set(0,-.23,-.18);magazine.rotation.x=-.12;gun.add(magazine);
+ const sightBase=new THREE.Mesh(new THREE.BoxGeometry(.11,.08,.18),metal);sightBase.position.set(0,.16,-.26);gun.add(sightBase);
+ const sight=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.13,12),metal);sight.rotation.x=Math.PI/2;sight.position.set(0,.22,-.26);gun.add(sight);
+ const muzzle=new THREE.Mesh(new THREE.CylinderGeometry(.067,.067,.12,12),metal);muzzle.rotation.x=Math.PI/2;muzzle.position.set(0,.035,-1.38);gun.add(muzzle);
+ weaponParts=[body,barrel,stock,handguard,magazine,sightBase,sight,muzzle];applyWeaponSkin();applyWeaponModel();
 
  // PUBG esintili, detaylı düşük poligon asker modeli.
  function createSoldier(teamColor=0x596847,withRifle=true,gender='male'){
@@ -292,9 +298,36 @@ function makeScene(){
   part(new THREE.ConeGeometry(.035,.09,6),skin,0,1.79,.245,Math.PI,0,0);
   part(new THREE.BoxGeometry(.075,.018,.02),mat(0x694b42),0,1.735,.22);
   if(gender==='female'){part(new THREE.SphereGeometry(.12,8,7),darkCloth,-.17,1.84,-.01);part(new THREE.SphereGeometry(.12,8,7),darkCloth,.17,1.84,-.01);}else{part(new THREE.BoxGeometry(.25,.08,.16),darkCloth,0,1.7,-.01);}
+  // Taktik teçhizat: sırt çantası, göğüs kayışları, şarjör cepleri ve dizlikler.
+  part(new THREE.BoxGeometry(.42,.62,.22),darkCloth,0,1.12,-.31);
+  part(new THREE.BoxGeometry(.48,.12,.25),edge,0,1.48,-.31);
+  for(const side of [-1,1]){
+   part(new THREE.BoxGeometry(.13,.34,.055),edge,side*.19,1.18,.19,0,0,side*.08);
+   part(new THREE.BoxGeometry(.15,.18,.12),darkCloth,side*.19,.98,.245);
+   part(new THREE.BoxGeometry(.16,.16,.08),armor,side*.19,.37,.18);
+   part(new THREE.BoxGeometry(.16,.11,.07),edge,side*.19,.29,.225);
+   part(new THREE.BoxGeometry(.11,.12,.12),black,side*.51,.62,.16);
+  }
+  // Kask bağlantıları, kulaklık ve saha ekipmanı.
+  part(new THREE.BoxGeometry(.08,.12,.08),black,-.22,1.82,.02);
+  part(new THREE.BoxGeometry(.08,.12,.08),black,.22,1.82,.02);
+  part(new THREE.BoxGeometry(.28,.055,.08),edge,0,2.02,.015);
+  part(new THREE.BoxGeometry(.1,.08,.1),darkCloth,-.3,1.08,-.18);
+  part(new THREE.BoxGeometry(.1,.08,.1),darkCloth,.3,1.08,-.18);
+  part(new THREE.BoxGeometry(.12,.17,.08),edge,-.34,.77,.02);
+  part(new THREE.BoxGeometry(.12,.17,.08),edge,.34,.77,.02);
   part(new THREE.BoxGeometry(.12,.23,.1),black,-.39,1.17,-.12);
   part(new THREE.BoxGeometry(.09,.12,.025),edge,.36,1.45,.13);
-  if(withRifle){const rifle=new THREE.Group();const gunBody=new THREE.Mesh(new THREE.BoxGeometry(.13,.14,.58),mat(0x202722));gunBody.position.z=.2;rifle.add(gunBody);const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.027,.027,.55,8),mat(0x788078));barrel.rotation.x=Math.PI/2;barrel.position.set(0,.02,.72);rifle.add(barrel);const stock=new THREE.Mesh(new THREE.BoxGeometry(.12,.16,.25),darkCloth);stock.position.z=-.2;rifle.add(stock);rifle.position.set(.34,1.17,.22);rifle.rotation.x=-.12;soldier.add(rifle);}
+  if(withRifle){
+   const rifle=new THREE.Group(),gunMetal=mat(0x69736c),gunBlack=mat(0x171d1a);
+   const gunBody=new THREE.Mesh(new THREE.BoxGeometry(.13,.14,.58),gunBlack);gunBody.position.z=.2;rifle.add(gunBody);
+   const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.027,.027,.55,8),gunMetal);barrel.rotation.x=Math.PI/2;barrel.position.set(0,.02,.72);rifle.add(barrel);
+   const stock=new THREE.Mesh(new THREE.BoxGeometry(.12,.16,.25),darkCloth);stock.position.z=-.2;rifle.add(stock);
+   const magazine=new THREE.Mesh(new THREE.BoxGeometry(.09,.22,.12),gunBlack);magazine.position.set(0,-.16,.28);magazine.rotation.x=-.12;rifle.add(magazine);
+   const optic=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.16,10),gunMetal);optic.rotation.x=Math.PI/2;optic.position.set(0,.105,.16);rifle.add(optic);
+   const frontSight=new THREE.Mesh(new THREE.BoxGeometry(.035,.09,.035),gunMetal);frontSight.position.set(0,.1,.62);rifle.add(frontSight);
+   rifle.position.set(.34,1.17,.22);rifle.rotation.x=-.12;soldier.add(rifle);
+  }
   return soldier;
  }
 
