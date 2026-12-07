@@ -153,9 +153,9 @@ function makeScene(){
  const head=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),mat(0xb29a7a));head.position.y=1.72;avatar.add(head);
  const helmet=new THREE.Mesh(new THREE.SphereGeometry(.25,10,7),mat(0x303d2c));helmet.position.y=1.84;avatar.add(helmet);
  const legs=new THREE.Mesh(new THREE.BoxGeometry(.48,.65,.3),mat(0x30392d));legs.position.y=.38;avatar.add(legs);avatar.visible=false;scene.add(avatar);remoteBody=avatar;
- // Haritaya gizlenmiş, yaklaşınca açılabilen ödül sandıkları
- const cratePositions=[[-7,0,-8],[7,0,8],[8,0,-8]];
- cratePositions.forEach((p,i)=>{const g=new THREE.Group();const base=new THREE.Mesh(new THREE.BoxGeometry(.9,.55,.65),mat(0x5a3920));base.position.y=.3;g.add(base);const lid=new THREE.Mesh(new THREE.BoxGeometry(.94,.18,.69),new THREE.MeshStandardMaterial({color:0xb58a36,metalness:.45,roughness:.4,emissive:0x4a2c08,emissiveIntensity:.5}));lid.position.y=.66;g.add(lid);const band=new THREE.Mesh(new THREE.BoxGeometry(.12,.72,.72),mat(0xd4b45b));band.position.set(0,.36,0);g.add(band);const glow=new THREE.PointLight(0xd9a844,.7,4);glow.position.y=1;g.add(glow);g.position.set(p[0],p[1],p[2]);g.userData={opened:false};scene.add(g);crates.push(g);});
+ // Üç sandık başlangıç alanına yakın, belirgin ışık sütunlarıyla görünür.
+ const cratePositions=[[-5,0,2],[5,0,-2],[0,0,-8]];
+ cratePositions.forEach((p,i)=>{const g=new THREE.Group();const base=new THREE.Mesh(new THREE.BoxGeometry(.9,.55,.65),mat(0x5a3920));base.position.y=.3;base.castShadow=true;g.add(base);const lid=new THREE.Mesh(new THREE.BoxGeometry(.94,.18,.69),new THREE.MeshStandardMaterial({color:0xb58a36,metalness:.35,roughness:.4,emissive:0x8a5b10,emissiveIntensity:.9}));lid.position.y=.66;g.add(lid);const band=new THREE.Mesh(new THREE.BoxGeometry(.12,.72,.72),mat(0xd4b45b));band.position.set(0,.36,0);g.add(band);const glow=new THREE.PointLight(0xffc84d,2.2,9);glow.position.y=1.1;g.add(glow);const beam=new THREE.Mesh(new THREE.CylinderGeometry(.09,.22,3.8,10,1,true),new THREE.MeshBasicMaterial({color:0xffd36a,transparent:true,opacity:.22,depthWrite:false}));beam.position.y=2.8;g.add(beam);const ring=new THREE.Mesh(new THREE.TorusGeometry(.85,.055,8,28),new THREE.MeshBasicMaterial({color:0xffd36a}));ring.rotation.x=Math.PI/2;ring.position.y=.05;g.add(ring);g.position.set(p[0],p[1],p[2]);g.userData={opened:false};scene.add(g);crates.push(g);});
   // Tek oyunculu eğitim modu için 10 yapay zekâ hedefi
  for(let i=0;i<10;i++){
   const bot=new THREE.Group();
@@ -163,8 +163,9 @@ function makeScene(){
   const face=new THREE.Mesh(new THREE.SphereGeometry(.2,10,8),mat(0xb99b7b));face.position.y=1.68;bot.add(face);
   const helmetBot=new THREE.Mesh(new THREE.SphereGeometry(.23,10,7),mat(0x303b2b));helmetBot.position.y=1.8;bot.add(helmetBot);
   const legsBot=new THREE.Mesh(new THREE.BoxGeometry(.46,.65,.3),mat(0x30392d));legsBot.position.y=.35;bot.add(legsBot);
-  bot.position.set((Math.random()-.5)*14,0,(Math.random()-.5)*18-2);
-  bot.userData={hp:100,alive:true,phase:Math.random()*6.28};
+  const spawnPoints=[[-8,0,-9],[8,0,-9],[-8,0,8],[8,0,8],[-7,0,0],[7,0,0],[-3,0,-10],[3,0,10],[0,0,-5],[0,0,10]];
+  bot.position.set(spawnPoints[i][0],0,spawnPoints[i][2]);
+  bot.userData={hp:100,alive:true,team:i%2,phase:Math.random()*6.28,shotCooldown:1+Math.random()*2};
   bot.visible=false;scene.add(bot);bots.push(bot);
  }
  window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2.5))});
@@ -182,7 +183,8 @@ function startGame(){
 function startSinglePlayer(){
  singlePlayer=true;health=100;ammo=30;reserve=90;botKills=0;cratesOpened=0;crates.forEach(g=>{g.userData.opened=false;g.visible=true});updateMission();
  $('health').textContent='CAN: 100';$('ammo').textContent='30 / 90';
- bots.forEach(b=>{b.userData.hp=100;b.userData.alive=true;b.visible=true;b.position.set((Math.random()-.5)*14,0,(Math.random()-.5)*18-2)});
+ const spawnPoints=[[-8,0,-9],[8,0,-9],[-8,0,8],[8,0,8],[-7,0,0],[7,0,0],[-3,0,-10],[3,0,10],[0,0,-5],[0,0,10]];
+ bots.forEach((b,i)=>{b.userData.hp=100;b.userData.alive=true;b.userData.team=i%2;b.userData.shotCooldown=1+Math.random()*2;b.visible=true;b.position.set(spawnPoints[i][0],0,spawnPoints[i][2]);});
  startGame();status('Eğitim başladı: 10 bot seni bekliyor!');
 }
 function hostRoom(){
@@ -245,12 +247,25 @@ function animate(){
   nearbyCrate=null;let nearest=999;
   crates.forEach(crate=>{if(crate.userData.opened)return;const d=camera.position.distanceTo(crate.position);if(d<nearest){nearest=d;nearbyCrate=crate;}});
   if(nearest<2.8){$('loot').style.display='block';$('loot').textContent='GİZLİ SANDIĞI AÇ';}else{$('loot').style.display='none';nearbyCrate=null;}
+  // İki takım birbirine düşmandır: yeşil takım oyuncuyla dost, diğer takım oyuncuya da saldırır.
   bots.forEach(b=>{
    if(!b.userData.alive)return;
-   const dx=camera.position.x-b.position.x,dz=camera.position.z-b.position.z,dist=Math.hypot(dx,dz);
-   if(dist>3){const step=dt*(dist>8?1.15:.45);b.position.x+=dx/dist*step;b.position.z+=dz/dist*step;}
+   let target=null,dist=Infinity,isPlayer=false;
+   bots.forEach(other=>{if(other===b||!other.userData.alive||other.userData.team===b.userData.team)return;const d=b.position.distanceTo(other.position);if(d<dist){dist=d;target=other;isPlayer=false;}});
+   if(b.userData.team===1){const pd=Math.hypot(camera.position.x-b.position.x,camera.position.z-b.position.z);if(pd<dist){dist=pd;target=null;isPlayer=true;}}
+   if(!target&&!isPlayer)return;
+   const tx=isPlayer?camera.position.x:target.position.x,tz=isPlayer?camera.position.z:target.position.z;
+   const dx=tx-b.position.x,dz=tz-b.position.z;
    b.rotation.y=Math.atan2(dx,dz);
-   if(dist<2.5&&Math.random()<dt*.18){health=Math.max(0,health-1);$('health').textContent='CAN: '+health;if(health===0)status('ELENDİN • Yeniden başlamak için sayfayı yenile.');}
+   if(dist>6){const step=dt*(dist>12?1.35:.65);b.position.x+=dx/dist*step;b.position.z+=dz/dist*step;}
+   b.userData.shotCooldown-=dt;
+   if(dist<19&&b.userData.shotCooldown<=0){
+    b.userData.shotCooldown=1.0+Math.random()*1.1;
+    if(Math.random()<.62){
+     if(isPlayer){health=Math.max(0,health-7);$('health').textContent='CAN: '+health;if(health===0)status('ELENDİN • Yeniden başlamak için sayfayı yenile.');}
+     else{target.userData.hp-=18;if(target.userData.hp<=0){target.userData.alive=false;target.visible=false;}}
+    }
+   }
   });
  }
  renderer.render(scene,camera);
