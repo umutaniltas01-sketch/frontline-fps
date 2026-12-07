@@ -190,10 +190,10 @@ button.secondary{background:#29392f;color:white;border:1px solid #66796c}
 (()=>{
 const $=id=>document.getElementById(id);
 let scene,camera,renderer,peer,conn,isHost=false,started=false,remote=null,remoteBody=null;
-let health=100,ammo=30,reserve=90,yaw=0,pitch=0,recoil=0,lastShot=0,keys={},move={x:0,y:0},touchLook=null;
+let health=100,ammo=30,reserve=90,yaw=0,pitch=0,recoil=0,lastShot=0,isReloading=false,reloadUntil=0,keys={},move={x:0,y:0},touchLook=null;
  let collisionBoxes=[],verticalVelocity=0,playerHeight=0,onGround=true,crouching=false,sprinting=false;
 let singlePlayer=false,bots=[],groundWeapons=[],nearbyWeapon=null,lootCrates=[],nearbyCrate=null,botKills=0,weaponParts=[],rebuildSoldier=null,firstPersonGun=null;
-const weaponData={rifle:{name:'Taarruz Tüfeği',cost:0,damage:50,mag:30,reserve:90},smg:{name:'Hafif Makineli',cost:250,damage:28,mag:40,reserve:120},sniper:{name:'Keskin Nişancı',cost:500,damage:100,mag:5,reserve:25}};
+const weaponData={rifle:{name:'Taarruz Tüfeği',cost:0,damage:50,mag:30,reserve:90,fireRate:165,reloadTime:1900},smg:{name:'Hafif Makineli',cost:250,damage:28,mag:40,reserve:120,fireRate:105,reloadTime:1650},sniper:{name:'Keskin Nişancı',cost:500,damage:100,mag:5,reserve:25,fireRate:720,reloadTime:2450}};
 let currentWeapon='rifle',ownedWeapons=['rifle'],coins=500,level=1,xp=0,characterGender='male';
 try{coins=Number(localStorage.getItem('fl_coins')??500);level=Number(localStorage.getItem('fl_level')??1);xp=Number(localStorage.getItem('fl_xp')??0);ownedWeapons=JSON.parse(localStorage.getItem('fl_weapons')||'["rifle"]');characterGender=localStorage.getItem('fl_gender')||'male';}catch(e){}
 function saveProgress(){try{localStorage.setItem('fl_coins',coins);localStorage.setItem('fl_level',level);localStorage.setItem('fl_xp',xp);localStorage.setItem('fl_weapons',JSON.stringify(ownedWeapons));localStorage.setItem('fl_gender',characterGender)}catch(e){}}
@@ -453,8 +453,10 @@ function send(data){if(conn&&conn.open)conn.send(data)}
 function showHitFeedback(){const c=$('cross');c.classList.remove('hit');void c.offsetWidth;c.classList.add('hit');setTimeout(()=>c.classList.remove('hit'),130);const t=$('fxToast');t.classList.remove('show');void t.offsetWidth;t.classList.add('show');}
 function damageFeedback(){const d=$('damageFlash');d.classList.add('active');setTimeout(()=>d.classList.remove('active'),180);}
 function shoot(){
- const now=performance.now();if(now-lastShot<180||!started)return;lastShot=now;recoil=Math.min(.16,recoil+(currentWeapon==='sniper' ? .075 : currentWeapon==='smg' ? .022 : .038));
- if(ammo<=0){$('ammo').textContent='ŞARJÖR BOŞ';return}ammo--;$('ammo').textContent=ammo+' / '+reserve;
+ const now=performance.now();if(!started||isReloading||now-lastShot<weaponData[currentWeapon].fireRate)return;lastShot=now;
+ if(ammo<=0){$('ammo').textContent='ŞARJÖR BOŞ';status('Şarjör boş • DOLDUR düğmesine bas.');return}
+ recoil=Math.min(.2,recoil+(currentWeapon==='sniper'?.105:currentWeapon==='smg'?.025:.052));
+ ammo--;$('ammo').textContent=ammo+' / '+reserve;
  ray.setFromCamera(new THREE.Vector2(0,0),camera);
  let hit=false;
  if(singlePlayer){
@@ -468,11 +470,24 @@ function shoot(){
   if(remoteBody&&remoteBody.visible){const hits=ray.intersectObject(remoteBody,true);hit=hits.length>0&&hits[0].distance<45;if(hit)showHitFeedback()}
   send({type:'shot',hit});
  }
+ // Oyuncu mermi izi: hedefe kadar kısa, parlak bir iz.
+ const tracerEnd=ray.ray.origin.clone().add(ray.ray.direction.clone().multiplyScalar(hit&&singlePlayer?Math.min(55,ray.ray.origin.distanceTo(hits[0].point)):42));
+ showTracer(camera.position.clone(),tracerEnd,currentWeapon==='sniper'?0xfff0bd:0xffc56b);
  // muzzle flash
  const flash=new THREE.PointLight(0xffbd62,2,2);flash.position.copy(camera.position).add(new THREE.Vector3(.3,-.25,-.8).applyQuaternion(camera.quaternion));scene.add(flash);setTimeout(()=>scene.remove(flash),45);
 }
 function showTracer(from,to,color=0xffd36a){const geo=new THREE.BufferGeometry().setFromPoints([from,to]);const line=new THREE.Line(geo,new THREE.LineBasicMaterial({color,transparent:true,opacity:1}));scene.add(line);const mark=new THREE.Mesh(new THREE.SphereGeometry(.18,8,8),new THREE.MeshBasicMaterial({color:0xff5533}));mark.position.copy(to);scene.add(mark);setTimeout(()=>{scene.remove(line);scene.remove(mark);geo.dispose();line.material.dispose();mark.geometry.dispose();mark.material.dispose();},360);}
-function reload(){const mag=weaponData[currentWeapon].mag;if(ammo===mag||reserve<=0)return;let n=Math.min(mag-ammo,reserve);ammo+=n;reserve-=n;$('ammo').textContent=ammo+' / '+reserve}
+function reload(){
+ const mag=weaponData[currentWeapon].mag;
+ if(!started||isReloading||ammo===mag||reserve<=0)return;
+ isReloading=true;reloadUntil=performance.now()+weaponData[currentWeapon].reloadTime;
+ status('ŞARJÖR DEĞİŞTİRİLİYOR…');$('ammo').textContent='DOLDURULUYOR';
+ setTimeout(()=>{
+  if(!isReloading)return;
+  const n=Math.min(mag-ammo,reserve);ammo+=n;reserve-=n;isReloading=false;reloadUntil=0;
+  $('ammo').textContent=ammo+' / '+reserve;status('Şarjör hazır.');
+ },weaponData[currentWeapon].reloadTime);
+}
 function animate(){
  if(!started)return;requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
  const forward=(keys.KeyW?1:0)-(keys.KeyS?1:0)-move.y;
@@ -488,7 +503,7 @@ function animate(){
  if(playerHeight<=0){playerHeight=0;verticalVelocity=0;onGround=true;}
  camera.position.y=(crouching?1.02:1.7)+playerHeight;
  camera.rotation.order='YXZ';camera.rotation.y=yaw;recoil=Math.max(0,recoil-dt*.22);camera.rotation.x=pitch+recoil;
- if(firstPersonGun){const moving=dir.lengthSq()>.001;const t=clock.elapsedTime;firstPersonGun.position.x=.48+(moving?Math.sin(t*9)*.012:0);firstPersonGun.position.y=-.34+(moving?Math.abs(Math.cos(t*9))*.014:0)-recoil*.45;firstPersonGun.rotation.x=-recoil*.65;}
+ if(firstPersonGun){const moving=dir.lengthSq()>.001;const t=clock.elapsedTime;const reloadMix=isReloading?Math.sin(Math.min(1,(reloadUntil-performance.now())/weaponData[currentWeapon].reloadTime)*Math.PI):0;const bob=moving?Math.sin(t*(sprinting?13:8))*(sprinting?.026:.014):0;firstPersonGun.position.x=.48+(moving?Math.sin(t*8)*.018:0);firstPersonGun.position.y=-.34+Math.abs(bob)*.55-recoil*.45-reloadMix*.13;firstPersonGun.position.z=-.62+reloadMix*.12;firstPersonGun.rotation.x=-recoil*.65+reloadMix*.22;firstPersonGun.rotation.z=(moving?Math.sin(t*(sprinting?13:8))*.018:0)+reloadMix*.12;}
  if(conn&&conn.open&&!singlePlayer){send({type:'state',x:camera.position.x,z:camera.position.z,yaw:yaw})}
  if(singlePlayer){
   nearbyWeapon=null;let nearest=999;
@@ -513,6 +528,7 @@ function animate(){
    const speed=isPlayer?2.15:1.8;
    b.position.x+=(nx*approach-nz*strafe)*speed*dt;
    b.position.z+=(nz*approach+nx*strafe)*speed*dt;
+   b.position.y=Math.abs(Math.sin(clock.elapsedTime*5+(b.userData.phase||0)))*.025;
    b.userData.shotCooldown-=dt;
    const firingRange=isPlayer?27:21;
    if(dist<firingRange&&b.userData.shotCooldown<=0){
