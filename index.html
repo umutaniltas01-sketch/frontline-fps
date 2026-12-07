@@ -38,6 +38,18 @@ body:before{content:"";position:fixed;inset:0;z-index:2;pointer-events:none;back
 .menu-foot{font-size:9px;color:#849487;line-height:1.45;margin-top:10px}
 @media(max-width:420px){#lobby{padding:17px}.menu-copy{margin:9px 0 12px}.mode-tile{min-height:60px;padding:9px}.section-label{margin-top:12px}}
 #game{position:fixed;inset:0}canvas{display:block}
+
+#collectionOpen{background:#344638;color:#edf3e8;border:1px solid #819579;margin-top:9px}
+#collectionPanel{display:none;position:fixed;z-index:20;inset:0;background:#07100deF;align-items:center;justify-content:center;padding:16px}
+#collectionCard{width:min(94vw,460px);max-height:86vh;overflow:auto;background:#17251d;border:1px solid #8a9d7c77;border-radius:15px;padding:18px;box-shadow:0 20px 70px #000b}
+#collectionCard h2{margin:0 0 6px;letter-spacing:2px}
+.skin-list{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.skin-item{background:#26372c;border:1px solid #71856b66;border-radius:9px;padding:10px;font-size:11px}
+.skin-item strong{display:block;margin-bottom:4px}
+.skin-item.active{border-color:#d2dba0;background:#3a4b32}
+#missionHud{position:absolute;top:58px;left:12px;background:#101a16d9;border:1px solid #9baa8266;border-radius:9px;padding:8px 10px;font-size:11px;max-width:220px}
+#loot{display:none;position:absolute;right:24px;bottom:220px;width:auto;padding:10px 14px;background:#d4bd70;color:#1b2118;border:1px solid #fff8;pointer-events:auto}
+
 .panel{position:fixed;z-index:5;background:#101a16e8;border:1px solid #71827666;border-radius:12px;padding:12px;backdrop-filter:blur(8px)}
 #lobby{left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,390px);text-align:center}
 h1{margin:2px 0 4px;letter-spacing:3px;font-size:27px}p{color:#c5d2c8;font-size:13px;line-height:1.45}
@@ -76,6 +88,7 @@ button.secondary{background:#29392f;color:white;border:1px solid #66796c}
   <button class="mode-tile" disabled><strong>BATTLE ROYALE</strong><span>Hayatta kal • Yakında</span></button>
   <button class="mode-tile" disabled><strong>OPERASYONLAR</strong><span>Harita ve görevler • Yakında</span></button>
  </div>
+ <button id="collectionOpen" class="secondary">GÖREVLER & KOLEKSİYON</button>
  <div class="menu-divider"></div>
  <div class="section-label">ARKADAŞINLA OYNA • DENEYSEL 1v1</div>
  <div class="online-row"><button id="host" class="secondary">ODA OLUŞTUR</button><button id="join" class="secondary">ODAYA KATIL</button></div>
@@ -83,8 +96,10 @@ button.secondary{background:#29392f;color:white;border:1px solid #66796c}
  <div id="status">Eğitim modu hazır.</div>
  <div class="menu-foot">Çok oyunculu 32 kişilik mod ve Battle Royale henüz geliştirme aşamasında. Bu sürüm mobil tarayıcı prototipidir.</div>
 </div>
+<div id="collectionPanel"><div id="collectionCard"><h2>GÖREVLER & KOLEKSİYON</h2><p>Görevleri tamamla, haritadaki gizli sandıkları bul ve silah kaplamaları kazan.</p><div id="collectionContents"></div><button id="collectionClose" class="secondary">KAPAT</button></div></div>
 <div id="hud">
  <div class="hudbox" id="health">CAN: 100</div><div class="hudbox" id="ammo">30 / 90</div>
+ <div id="missionHud">GÖREV: 5 BOTU ETKİSİZ HALE GETİR<br><span id="missionProgress">İlerleme: 0 / 5</span><br><span id="crateProgress">Gizli sandık: 0 / 3</span></div><button id="loot">SANDIĞI AÇ</button>
  <div id="cross">+</div><div id="hint">WASD hareket • Fareyle bak • Tıkla ateş et</div>
 </div>
 <div id="controls">
@@ -99,7 +114,15 @@ button.secondary{background:#29392f;color:white;border:1px solid #66796c}
 const $=id=>document.getElementById(id);
 let scene,camera,renderer,peer,conn,isHost=false,started=false,remote=null,remoteBody=null;
 let health=100,ammo=30,reserve=90,yaw=0,pitch=0,lastShot=0,keys={},move={x:0,y:0},touchLook=null;
-let singlePlayer=false,bots=[];
+let singlePlayer=false,bots=[],crates=[],botKills=0,cratesOpened=0,nearbyCrate=null;
+const skinCatalog=[{id:'standard',name:'Standart',rarity:'Başlangıç'},{id:'woodland',name:'Orman Kamuflajı',rarity:'Nadir'},{id:'desert',name:'Çöl Fırtınası',rarity:'Nadir'},{id:'frost',name:'Buz Kristali',rarity:'Epik'},{id:'ember',name:'Alev Deseni',rarity:'Efsanevi'}];
+let ownedSkins=['standard'],equippedSkin='standard';
+try{ownedSkins=JSON.parse(localStorage.getItem('fl_owned_skins')||'["standard"]');equippedSkin=localStorage.getItem('fl_equipped_skin')||'standard';if(!Array.isArray(ownedSkins))ownedSkins=['standard'];}catch(e){ownedSkins=['standard'];equippedSkin='standard';}
+function saveCollection(){try{localStorage.setItem('fl_owned_skins',JSON.stringify(ownedSkins));localStorage.setItem('fl_equipped_skin',equippedSkin)}catch(e){}}
+function updateMission(){const m=$('missionProgress');if(m)m.textContent='İlerleme: '+Math.min(botKills,5)+' / 5';const q=$('crateProgress');if(q)q.textContent='Gizli sandık: '+cratesOpened+' / 3';}
+function renderCollection(){const el=$('collectionContents');if(!el)return;el.innerHTML='<div class="section-label">GÖREVLER</div><div class="skin-item"><strong>Temizleme operasyonu</strong>5 botu yen • Ödül: Nadir sandık<br>İlerleme: '+Math.min(botKills,5)+'/5</div><div class="skin-item"><strong>Kaşif</strong>3 gizli sandık bul • Ödül: Epik kaplama şansı<br>İlerleme: '+cratesOpened+'/3</div><div class="section-label">SİLAH KAPLAMALARI</div><div class="skin-list">'+skinCatalog.filter(s=>ownedSkins.includes(s.id)).map(s=>'<div class="skin-item '+(equippedSkin===s.id?'active':'')+'"><strong>'+s.name+'</strong>'+s.rarity+(equippedSkin===s.id?'<br>KUŞANILDI':'')+'</div>').join('')+'</div><div class="small">Kaplamalar bu cihazda kaydedilir. Sandıklar oyun içi ücretsiz ödüldür.</div>';}
+function openCrate(crate){if(!crate||crate.userData.opened)return;crate.userData.opened=true;crate.visible=false;cratesOpened++;let pool=cratesOpened>=3?['frost','ember']:['woodland','desert','frost'];let reward=pool[Math.floor(Math.random()*pool.length)];let fresh=!ownedSkins.includes(reward);if(fresh){ownedSkins.push(reward);equippedSkin=reward;saveCollection();}status(fresh?'GİZLİ SANDIK! Yeni kaplama: '+skinCatalog.find(s=>s.id===reward).name:'Sandık açıldı! '+skinCatalog.find(s=>s.id===reward).name+' kaplaması zaten sende.');$('loot').style.display='none';nearbyCrate=null;updateMission();renderCollection();}
+
 const clock=new THREE.Clock(), ray=new THREE.Raycaster();
 const status=t=>$('status').textContent=t;
 function makeScene(){
@@ -130,7 +153,10 @@ function makeScene(){
  const head=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),mat(0xb29a7a));head.position.y=1.72;avatar.add(head);
  const helmet=new THREE.Mesh(new THREE.SphereGeometry(.25,10,7),mat(0x303d2c));helmet.position.y=1.84;avatar.add(helmet);
  const legs=new THREE.Mesh(new THREE.BoxGeometry(.48,.65,.3),mat(0x30392d));legs.position.y=.38;avatar.add(legs);avatar.visible=false;scene.add(avatar);remoteBody=avatar;
- // Tek oyunculu eğitim modu için 10 yapay zekâ hedefi
+ // Haritaya gizlenmiş, yaklaşınca açılabilen ödül sandıkları
+ const cratePositions=[[-7,0,-8],[7,0,8],[8,0,-8]];
+ cratePositions.forEach((p,i)=>{const g=new THREE.Group();const base=new THREE.Mesh(new THREE.BoxGeometry(.9,.55,.65),mat(0x5a3920));base.position.y=.3;g.add(base);const lid=new THREE.Mesh(new THREE.BoxGeometry(.94,.18,.69),new THREE.MeshStandardMaterial({color:0xb58a36,metalness:.45,roughness:.4,emissive:0x4a2c08,emissiveIntensity:.5}));lid.position.y=.66;g.add(lid);const band=new THREE.Mesh(new THREE.BoxGeometry(.12,.72,.72),mat(0xd4b45b));band.position.set(0,.36,0);g.add(band);const glow=new THREE.PointLight(0xd9a844,.7,4);glow.position.y=1;g.add(glow);g.position.set(p[0],p[1],p[2]);g.userData={opened:false};scene.add(g);crates.push(g);});
+  // Tek oyunculu eğitim modu için 10 yapay zekâ hedefi
  for(let i=0;i<10;i++){
   const bot=new THREE.Group();
   const uniform=new THREE.Mesh(new THREE.CylinderGeometry(.28,.34,.9,8),mat(0x65734b));uniform.position.y=1.05;bot.add(uniform);
@@ -154,7 +180,7 @@ function startGame(){
  animate();
 }
 function startSinglePlayer(){
- singlePlayer=true;health=100;ammo=30;reserve=90;
+ singlePlayer=true;health=100;ammo=30;reserve=90;botKills=0;cratesOpened=0;crates.forEach(g=>{g.userData.opened=false;g.visible=true});updateMission();
  $('health').textContent='CAN: 100';$('ammo').textContent='30 / 90';
  bots.forEach(b=>{b.userData.hp=100;b.userData.alive=true;b.visible=true;b.position.set((Math.random()-.5)*14,0,(Math.random()-.5)*18-2)});
  startGame();status('Eğitim başladı: 10 bot seni bekliyor!');
@@ -196,7 +222,7 @@ function shoot(){
   const hits=ray.intersectObjects(targets,true);
   if(hits.length&&hits[0].distance<55){
    let target=hits[0].object;while(target.parent&&!target.userData.hp)target=target.parent;
-   if(target.userData.hp){target.userData.hp-=50;hit=true;if(target.userData.hp<=0){target.userData.alive=false;target.visible=false;const left=bots.filter(b=>b.userData.alive).length;status(left===0?'GÖREV TAMAMLANDI! TÜM BOTLARI YENDİN.':'Bot etkisiz hale getirildi • Kalan: '+left);}}
+   if(target.userData.hp){target.userData.hp-=50;hit=true;if(target.userData.hp<=0){target.userData.alive=false;target.visible=false;botKills++;updateMission();if(botKills===5){status('GÖREV TAMAMLANDI! Nadir sandık ödülün hazır.');}else{const left=bots.filter(b=>b.userData.alive).length;status('Bot etkisiz hale getirildi • Kalan: '+left);}}}
   }
  }else{
   if(remoteBody&&remoteBody.visible){const hits=ray.intersectObject(remoteBody,true);hit=hits.length>0&&hits[0].distance<45}
@@ -216,6 +242,9 @@ function animate(){
  camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
  if(conn&&conn.open&&!singlePlayer){send({type:'state',x:camera.position.x,z:camera.position.z,yaw:yaw})}
  if(singlePlayer){
+  nearbyCrate=null;let nearest=999;
+  crates.forEach(crate=>{if(crate.userData.opened)return;const d=camera.position.distanceTo(crate.position);if(d<nearest){nearest=d;nearbyCrate=crate;}});
+  if(nearest<2.8){$('loot').style.display='block';$('loot').textContent='GİZLİ SANDIĞI AÇ';}else{$('loot').style.display='none';nearbyCrate=null;}
   bots.forEach(b=>{
    if(!b.userData.alive)return;
    const dx=camera.position.x-b.position.x,dz=camera.position.z-b.position.z,dist=Math.hypot(dx,dz);
@@ -228,6 +257,10 @@ function animate(){
 }
 function look(dx,dy){yaw-=dx*.004;pitch=THREE.MathUtils.clamp(pitch-dy*.004,-1.25,1.25)}
 $('single').onclick=startSinglePlayer;$('host').onclick=hostRoom;$('join').onclick=joinRoom;
+$('collectionOpen').onclick=()=>{$('collectionPanel').style.display='flex';renderCollection()};
+$('collectionClose').onclick=()=>$('collectionPanel').style.display='none';
+$('loot').onclick=()=>{if(nearbyCrate&&camera.position.distanceTo(nearbyCrate.position)<2.8)openCrate(nearbyCrate)};
+
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyR')reload()});document.addEventListener('keyup',e=>keys[e.code]=false);
 document.addEventListener('mousedown',e=>{if(started&&e.button===0)shoot()});
 document.addEventListener('mousemove',e=>{if(started&&document.pointerLockElement===renderer.domElement)look(e.movementX,e.movementY)});
