@@ -66,7 +66,13 @@ button.secondary{background:#29392f;color:white;border:1px solid #66796c}
 #hud{display:none;inset:0;pointer-events:none}
 .hudbox{position:absolute;top:12px;left:12px;background:#101a16c9;border-radius:9px;padding:8px 11px;font-size:13px}
 #ammo{left:auto;right:12px;text-align:right}
-#cross{position:absolute;left:50%;top:50%;font-size:24px;transform:translate(-50%,-50%);color:#e7eadc;text-shadow:0 1px 4px #000}
+#cross{position:absolute;left:50%;top:50%;font-size:24px;transform:translate(-50%,-50%);color:#e7eadc;text-shadow:0 1px 4px #000;transition:color .08s,transform .08s}
+#cross.hit{color:#ffdf83;transform:translate(-50%,-50%) scale(1.45)}
+#damageFlash{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 35%,#a51e16aa 100%);transition:opacity .12s}
+#damageFlash.active{opacity:1}
+#fxToast{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);padding:7px 12px;border:1px solid #e5d8a866;border-radius:8px;background:#101812bb;color:#f4e9bd;font-size:10px;font-weight:900;letter-spacing:1px;opacity:0;pointer-events:none}
+#fxToast.show{animation:fxToast .5s ease-out}
+@keyframes fxToast{0%{opacity:0;transform:translate(-50%,-35%) scale(.8)}25%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-65%) scale(1.05)}}
 #hint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:#101a16b8;padding:6px 10px;border-radius:8px;font-size:11px;white-space:nowrap}
 #controls{display:none;position:fixed;inset:0;z-index:4;pointer-events:none}
 #stick{position:absolute;left:22px;bottom:26px;width:126px;height:126px;border-radius:50%;background:#dce8d322;border:2px solid #e2f0dc66;pointer-events:auto}
@@ -117,7 +123,7 @@ button.secondary{background:#29392f;color:white;border:1px solid #66796c}
 </style>
 </head>
 <body>
-<div id="game"></div>
+<div id="game"></div><div id="damageFlash"></div>
 <div id="rotateNotice"><div class="rotate-card"><span class="rotate-icon">📱</span><strong>TELEFONU YATAY ÇEVİR</strong><p>FRONTLINE FPS, PUBG gibi yatay ekranda oynanır.</p></div></div>
 
 <div id="lobby" class="panel">
@@ -170,7 +176,7 @@ button.secondary{background:#29392f;color:white;border:1px solid #66796c}
 <div id="hud">
  <div class="hudbox" id="health">CAN: 100</div><div class="hudbox" id="ammo">30 / 90</div>
  <div id="missionHud">GÖREV: 5 BOTU ETKİSİZ HALE GETİR<br><span id="missionProgress">İlerleme: 0 / 5</span><br><span id="crateProgress">Silah ve sandık ara</span></div><button id="loot">SİLAHI YERDEN AL</button><button id="openCrate">SANDIĞI AÇ</button>
- <div id="cross">+</div><div id="hint">WASD hareket • Fareyle bak • Tıkla ateş et</div>
+ <div id="cross">+</div><div id="fxToast">İSABET!</div><div id="hint">WASD hareket • Fareyle bak • Tıkla ateş et</div>
 </div>
 <div id="controls">
  <div id="lookzone"></div><div id="stick"><div id="nub"></div></div>
@@ -222,11 +228,11 @@ function openLootCrate(g){if(!g||g.userData.opened)return;g.userData.opened=true
 const clock=new THREE.Clock(), ray=new THREE.Raycaster();
 const status=t=>$('status').textContent=t;
 function makeScene(){
- scene=new THREE.Scene();scene.background=new THREE.Color(0x9aa99b);scene.fog=new THREE.Fog(0x9aa99b,90,520);
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x87978b);scene.fog=new THREE.FogExp2(0x87978b,0.0019);
  camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,650);camera.position.set(0,1.7,7);scene.add(camera);
- renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;$('game').appendChild(renderer.domElement);
+ renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.35));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;$('game').appendChild(renderer.domElement);
  scene.add(new THREE.HemisphereLight(0xdce8df,0x394335,2));
- const sun=new THREE.DirectionalLight(0xffedcf,2.2);sun.position.set(-8,16,9);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-220;sun.shadow.camera.right=220;sun.shadow.camera.top=220;sun.shadow.camera.bottom=-220;sun.shadow.bias=-0.00015;scene.add(sun);
+ const sun=new THREE.DirectionalLight(0xffedcf,2.45);sun.position.set(-8,16,9);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-220;sun.shadow.camera.right=220;sun.shadow.camera.top=220;sun.shadow.camera.bottom=-220;sun.shadow.bias=-0.00015;scene.add(sun);
  // Prosedürel arazi dokusu: düz, tek renkli zemin yerine doğal çim/toprak görünümü.
  const terrainCanvas=document.createElement('canvas');terrainCanvas.width=512;terrainCanvas.height=512;
  const terrainCtx=terrainCanvas.getContext('2d'),terrainPixels=terrainCtx.createImageData(512,512);
@@ -437,13 +443,15 @@ function wire(){
  conn.on('open',()=>{status('Bağlandın! Maç başlıyor.');startGame();send({type:'hello'});});
  conn.on('data',msg=>{
   if(msg.type==='state'&&remoteBody){remoteBody.position.set(msg.x,0,msg.z);remoteBody.rotation.y=msg.yaw}
-  if(msg.type==='shot'&&msg.hit){health=Math.max(0,health-20);$('health').textContent='CAN: '+health;if(health===0){status('ELENDİN — sayfayı yenileyerek tekrar başla.');}}
+  if(msg.type==='shot'&&msg.hit){health=Math.max(0,health-20);damageFeedback();$('health').textContent='CAN: '+health;if(health===0){status('ELENDİN — sayfayı yenileyerek tekrar başla.');}}
   if(msg.type==='reload'){}
  });
  conn.on('close',()=>{status('Rakip bağlantıyı kesti.');if(remoteBody)remoteBody.visible=false});
  conn.on('error',()=>status('Bağlantı koptu.'));
 }
 function send(data){if(conn&&conn.open)conn.send(data)}
+function showHitFeedback(){const c=$('cross');c.classList.remove('hit');void c.offsetWidth;c.classList.add('hit');setTimeout(()=>c.classList.remove('hit'),130);const t=$('fxToast');t.classList.remove('show');void t.offsetWidth;t.classList.add('show');}
+function damageFeedback(){const d=$('damageFlash');d.classList.add('active');setTimeout(()=>d.classList.remove('active'),180);}
 function shoot(){
  const now=performance.now();if(now-lastShot<180||!started)return;lastShot=now;recoil=Math.min(.16,recoil+(currentWeapon==='sniper' ? .075 : currentWeapon==='smg' ? .022 : .038));
  if(ammo<=0){$('ammo').textContent='ŞARJÖR BOŞ';return}ammo--;$('ammo').textContent=ammo+' / '+reserve;
@@ -454,10 +462,10 @@ function shoot(){
   const hits=ray.intersectObjects(targets,true);
   if(hits.length&&hits[0].distance<55){
    let target=hits[0].object;while(target.parent&&!target.userData.hp)target=target.parent;
-   if(target.userData.hp){target.userData.hp-=weaponData[currentWeapon].damage;hit=true;if(target.userData.hp<=0){target.userData.alive=false;target.visible=false;botKills++;coins+=40;addXP(25);saveProgress();updateMission();if(botKills===5){coins+=200;addXP(100);saveProgress();status('GÖREV TAMAMLANDI! +200 oyun parası ve +100 XP');renderCollection();}else{const left=bots.filter(b=>b.userData.alive).length;status('Bot etkisiz hale getirildi • Kalan: '+left);}}}
+   if(target.userData.hp){target.userData.hp-=weaponData[currentWeapon].damage;hit=true;showHitFeedback();if(target.userData.hp<=0){target.userData.alive=false;target.visible=false;botKills++;coins+=40;addXP(25);saveProgress();updateMission();if(botKills===5){coins+=200;addXP(100);saveProgress();status('GÖREV TAMAMLANDI! +200 oyun parası ve +100 XP');renderCollection();}else{const left=bots.filter(b=>b.userData.alive).length;status('Bot etkisiz hale getirildi • Kalan: '+left);}}}
   }
  }else{
-  if(remoteBody&&remoteBody.visible){const hits=ray.intersectObject(remoteBody,true);hit=hits.length>0&&hits[0].distance<45}
+  if(remoteBody&&remoteBody.visible){const hits=ray.intersectObject(remoteBody,true);hit=hits.length>0&&hits[0].distance<45;if(hit)showHitFeedback()}
   send({type:'shot',hit});
  }
  // muzzle flash
@@ -505,7 +513,7 @@ function animate(){
      const muzzle=new THREE.Vector3(.3,1.35,.7).applyAxisAngle(new THREE.Vector3(0,1,0),b.rotation.y).add(b.position);
      const impact=isPlayer?camera.position.clone():new THREE.Vector3(target.position.x,1.1,target.position.z);
      showTracer(muzzle,impact,0xffd36a);
-     if(isPlayer){health=Math.max(0,health-7);$('health').textContent='CAN: '+health;if(health===0)status('ELENDİN • Yeniden başlamak için sayfayı yenile.');}
+     if(isPlayer){health=Math.max(0,health-7);damageFeedback();$('health').textContent='CAN: '+health;if(health===0)status('ELENDİN • Yeniden başlamak için sayfayı yenile.');}
      else{target.userData.hp-=18;if(target.userData.hp<=0){target.userData.alive=false;target.visible=false;}}
     }
    }
