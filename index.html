@@ -178,7 +178,7 @@ button.secondary{background:#29392f;color:white;border:1px solid #66796c}
 (()=>{
 const $=id=>document.getElementById(id);
 let scene,camera,renderer,peer,conn,isHost=false,started=false,remote=null,remoteBody=null;
-let health=100,ammo=30,reserve=90,yaw=0,pitch=0,lastShot=0,keys={},move={x:0,y:0},touchLook=null;
+let health=100,ammo=30,reserve=90,yaw=0,pitch=0,recoil=0,lastShot=0,keys={},move={x:0,y:0},touchLook=null;
 let singlePlayer=false,bots=[],groundWeapons=[],nearbyWeapon=null,lootCrates=[],nearbyCrate=null,botKills=0,weaponParts=[],rebuildSoldier=null,firstPersonGun=null;
 const weaponData={rifle:{name:'Taarruz Tüfeği',cost:0,damage:50,mag:30,reserve:90},smg:{name:'Hafif Makineli',cost:250,damage:28,mag:40,reserve:120},sniper:{name:'Keskin Nişancı',cost:500,damage:100,mag:5,reserve:25}};
 let currentWeapon='rifle',ownedWeapons=['rifle'],coins=500,level=1,xp=0,characterGender='male';
@@ -295,7 +295,7 @@ function makeScene(){
   bot.userData={hp:100,alive:true,team:i%2,phase:Math.random()*6.28,shotCooldown:1+Math.random()*2};
   bot.visible=false;scene.add(bot);bots.push(bot);
  }
- window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2.5))});
+ window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5))});
 }
 function setStatus(t){status(t)}
 function startGame(){
@@ -343,7 +343,7 @@ function wire(){
 }
 function send(data){if(conn&&conn.open)conn.send(data)}
 function shoot(){
- const now=performance.now();if(now-lastShot<180||!started)return;lastShot=now;
+ const now=performance.now();if(now-lastShot<180||!started)return;lastShot=now;recoil=Math.min(.16,recoil+(currentWeapon==='sniper'?.075:currentWeapon==='smg'?.022:.038));
  if(ammo<=0){$('ammo').textContent='ŞARJÖR BOŞ';return}ammo--;$('ammo').textContent=ammo+' / '+reserve;
  ray.setFromCamera(new THREE.Vector2(0,0),camera);
  let hit=false;
@@ -370,7 +370,8 @@ function animate(){
  const dir=new THREE.Vector3(side,0,-forward);if(dir.length()>1)dir.normalize();
  dir.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.addScaledVector(dir,dt*5);
  camera.position.x=THREE.MathUtils.clamp(camera.position.x,-204,204);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-204,204);
- camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
+ camera.rotation.order='YXZ';camera.rotation.y=yaw;recoil=Math.max(0,recoil-dt*.22);camera.rotation.x=pitch+recoil;
+ if(firstPersonGun){const moving=dir.lengthSq()>.001;const t=clock.elapsedTime;firstPersonGun.position.x=.48+(moving?Math.sin(t*9)*.012:0);firstPersonGun.position.y=-.34+(moving?Math.abs(Math.cos(t*9))*.014:0)-recoil*.45;firstPersonGun.rotation.x=-recoil*.65;}
  if(conn&&conn.open&&!singlePlayer){send({type:'state',x:camera.position.x,z:camera.position.z,yaw:yaw})}
  if(singlePlayer){
   nearbyWeapon=null;let nearest=999;
