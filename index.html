@@ -222,7 +222,7 @@ function shoot(){
   const hits=ray.intersectObjects(targets,true);
   if(hits.length&&hits[0].distance<55){
    let target=hits[0].object;while(target.parent&&!target.userData.hp)target=target.parent;
-   if(target.userData.hp){target.userData.hp-=50;hit=true;if(target.userData.hp<=0){target.userData.alive=false;target.visible=false;botKills++;updateMission();if(botKills===5){status('GÖREV TAMAMLANDI! Nadir sandık ödülün hazır.');}else{const left=bots.filter(b=>b.userData.alive).length;status('Bot etkisiz hale getirildi • Kalan: '+left);}}}
+   if(target.userData.hp){target.userData.hp-=50;hit=true;if(target.userData.hp<=0){target.userData.alive=false;target.visible=false;botKills++;updateMission();if(botKills===5){const reward=['woodland','desert'][Math.floor(Math.random()*2)];const fresh=!ownedSkins.includes(reward);if(fresh){ownedSkins.push(reward);saveCollection();}status(fresh?'GÖREV TAMAMLANDI! Ödül: '+skinCatalog.find(s=>s.id===reward).name+' kaplaması!':'GÖREV TAMAMLANDI! Nadir kaplama kazandın; bu kaplama zaten sende.');renderCollection();}else{const left=bots.filter(b=>b.userData.alive).length;status('Bot etkisiz hale getirildi • Kalan: '+left);}}}
   }
  }else{
   if(remoteBody&&remoteBody.visible){const hits=ray.intersectObject(remoteBody,true);hit=hits.length>0&&hits[0].distance<45}
