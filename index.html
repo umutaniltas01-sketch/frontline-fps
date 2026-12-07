@@ -77,6 +77,26 @@ button.secondary{background:#29392f;color:white;border:1px solid #66796c}
 #disconnect{pointer-events:auto;position:absolute;top:12px;left:50%;transform:translateX(-50%);width:auto;padding:7px 12px;background:#29392f;color:white}
 @media(pointer:fine){#controls{display:none!important}}
 .small{font-size:11px;color:#aebdb2}
+
+#mapSelect{display:none;position:fixed;inset:0;z-index:16;align-items:center;justify-content:center;padding:12px;background:linear-gradient(120deg,#07100df2,#111d17eF)}
+#mapCard{width:min(96vw,900px);max-height:94vh;overflow:auto;background:linear-gradient(145deg,#18251d,#0d1712);border:1px solid #a5b98b88;border-radius:14px;padding:clamp(12px,2.5vw,24px);box-shadow:0 25px 90px #000d}
+.map-head{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #82947744;padding-bottom:10px}
+.map-kicker{font-size:10px;letter-spacing:3px;color:#b8ca9d;font-weight:900}
+.map-heading{font-size:clamp(22px,4vw,34px);font-weight:950;letter-spacing:1.5px;margin:4px 0}
+.map-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.map-option{position:relative;min-height:clamp(110px,23vw,205px);margin:0;padding:0;overflow:hidden;border:2px solid #71816b66;border-radius:9px;text-align:left;background:#26352b;color:white}
+.map-option.selected{border-color:#d8edaa;box-shadow:0 0 0 2px #b6d18c55,0 8px 25px #0008}
+.map-art{height:clamp(76px,16vw,155px);display:flex;align-items:flex-end;padding:10px;background:linear-gradient(0deg,#07100de8,transparent 70%),linear-gradient(135deg,#52684c,#a1a17a 48%,#344d38)}
+.map-art.desert{background:linear-gradient(0deg,#17100be8,transparent 70%),linear-gradient(135deg,#a88755,#d2b77b 48%,#6d5839)}
+.map-art.forest{background:linear-gradient(0deg,#07100de8,transparent 70%),linear-gradient(135deg,#183c2a,#52764a 48%,#172c20)}
+.map-art span{font-size:clamp(14px,2.4vw,22px);font-weight:950;letter-spacing:1px;text-shadow:0 2px 8px #000}
+.map-meta{padding:8px 10px;font-size:10px;color:#c3d0bd}
+.map-state{position:absolute;right:7px;top:7px;background:#c7dfa0;color:#142017;border-radius:3px;padding:4px 6px;font-size:8px;font-weight:950;letter-spacing:1px}
+.map-option.locked{opacity:.48;filter:grayscale(.45)}
+.map-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.map-description{font-size:11px;color:#c1cdbd;line-height:1.5;flex:1;min-width:180px}
+#mapStart{width:auto;min-width:190px;margin:0;background:linear-gradient(135deg,#d7e9ae,#91b477);color:#172018;font-weight:950;letter-spacing:1px}
+@media(max-width:560px){#mapCard{padding:12px}.map-cards{gap:6px}.map-option{min-height:112px}.map-meta{font-size:8px;padding:6px}.map-state{font-size:7px;padding:3px 4px}.map-bottom{align-items:stretch}#mapStart{width:100%}}
 </style>
 </head>
 <body>
@@ -102,7 +122,25 @@ button.secondary{background:#29392f;color:white;border:1px solid #66796c}
  <div id="status">Eğitim modu hazır.</div>
  <div class="menu-foot">Çok oyunculu 32 kişilik mod ve Battle Royale henüz geliştirme aşamasında. Bu sürüm mobil tarayıcı prototipidir.</div>
 </div>
-<div id="shopPanel"><div id="shopCard"><h2>SAVAŞ DÜKKÂNI</h2><div id="shopInfo"></div><div id="shopContents"></div><button id="shopClose" class="secondary">KAPAT</button></div></div>
+
+<div id="mapSelect">
+ <div id="mapCard">
+  <div class="map-head"><div><div class="map-kicker">FRONTLINE • SAVAŞ ALANI</div><div class="map-heading">HARİTANI SEÇ</div><div class="small">Göreve çıkmadan önce savaş alanını belirle.</div></div><div class="live-tag">SEZON 01</div></div>
+  <div class="map-cards">
+   <button class="map-option selected" data-map="border">
+    <div class="map-art"><span>SINIR HATTI</span></div><span class="map-state">OYNA</span><div class="map-meta">420 × 420 • Taktiksel eğitim alanı</div>
+   </button>
+   <button class="map-option locked" disabled>
+    <div class="map-art desert"><span>ÇÖL ÜSSÜ</span></div><span class="map-state">YAKINDA</span><div class="map-meta">Açık çöl • Uzun menzil çatışmaları</div>
+   </button>
+   <button class="map-option locked" disabled>
+    <div class="map-art forest"><span>ORMAN VADİSİ</span></div><span class="map-state">YAKINDA</span><div class="map-meta">Yoğun orman • Gizlilik ve pusu</div>
+   </button>
+  </div>
+  <div class="map-bottom"><div class="map-description"><strong id="selectedMapTitle">SINIR HATTI</strong><br><span id="selectedMapDesc">Binalar, yollar ve ağaçlarla çevrili geniş savaş alanı. 10 botlu eğitim için hazır.</span></div><button id="mapStart">MAÇA BAŞLA ▶</button></div>
+ </div>
+</div>
+\n<div id="shopPanel"><div id="shopCard"><h2>SAVAŞ DÜKKÂNI</h2><div id="shopInfo"></div><div id="shopContents"></div><button id="shopClose" class="secondary">KAPAT</button></div></div>
 <div id="collectionPanel"><div id="collectionCard"><h2>GÖREVLER & KOLEKSİYON</h2><p>Botları yen, oyun parası ve XP kazan; silah kaplamalarını koleksiyonunda yönet.</p><div id="collectionContents"></div><button id="collectionClose" class="secondary">KAPAT</button></div></div>
 <div id="hud">
  <div class="hudbox" id="health">CAN: 100</div><div class="hudbox" id="ammo">30 / 90</div>
@@ -340,7 +378,7 @@ function animate(){
  renderer.render(scene,camera);
 }
 function look(dx,dy){yaw-=dx*.004;pitch=THREE.MathUtils.clamp(pitch-dy*.004,-1.25,1.25)}
-$('single').onclick=startSinglePlayer;$('host').onclick=hostRoom;$('join').onclick=joinRoom;
+$('single').onclick=()=>{$('mapSelect').style.display='flex';};$('mapStart').onclick=()=>{$('mapSelect').style.display='none';startSinglePlayer();};$('host').onclick=hostRoom;$('join').onclick=joinRoom;
 $('collectionOpen').onclick=()=>{$('collectionPanel').style.display='flex';renderCollection()};
 $('collectionClose').onclick=()=>$('collectionPanel').style.display='none';
 $('shopOpen').onclick=()=>{$('shopPanel').style.display='flex';renderShop()};$('shopClose').onclick=()=>$('shopPanel').style.display='none';
