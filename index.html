@@ -54,7 +54,7 @@ body:before{content:"";position:fixed;inset:0;z-index:2;pointer-events:none;back
 .skin-item strong{display:block;margin-bottom:4px}
 .skin-item.active{border-color:#d2dba0;background:#3a4b32}
 #missionHud{position:absolute;top:58px;left:12px;background:#101a16d9;border:1px solid #9baa8266;border-radius:9px;padding:8px 10px;font-size:11px;max-width:220px}
-#loot{display:none;position:absolute;right:24px;bottom:220px;width:auto;padding:10px 14px;background:#d4bd70;color:#1b2118;border:1px solid #fff8;pointer-events:auto}
+#loot{display:none;position:absolute;right:24px;bottom:220px;width:auto;padding:10px 14px;background:#d4bd70;color:#1b2118;border:1px solid #fff8;pointer-events:auto}#openCrate{display:none;position:absolute;right:24px;bottom:165px;width:auto;padding:10px 14px;background:#91b477;color:#172018;border:1px solid #fff8;pointer-events:auto;font-weight:900}
 
 .panel{position:fixed;z-index:5;background:#101a16e8;border:1px solid #71827666;border-radius:12px;padding:12px;backdrop-filter:blur(8px)}
 #lobby{left:50%;top:50%;transform:translate(-50%,-50%);width:min(94vw,620px);max-height:94vh;overflow:auto;text-align:left;background:linear-gradient(135deg,#101a17f2 0%,#1d3025f2 58%,#17221cf5 100%);border:1px solid #b6ca8a88;box-shadow:0 24px 90px #000d, inset 0 1px #ffffff18;border-radius:20px;padding:22px}
@@ -164,7 +164,7 @@ button.secondary{background:#29392f;color:white;border:1px solid #66796c}
 <div id="collectionPanel"><div id="collectionCard"><h2>GÖREVLER & KOLEKSİYON</h2><p>Botları yen, oyun parası ve XP kazan; silah kaplamalarını koleksiyonunda yönet.</p><div id="collectionContents"></div><button id="collectionClose" class="secondary">KAPAT</button></div></div>
 <div id="hud">
  <div class="hudbox" id="health">CAN: 100</div><div class="hudbox" id="ammo">30 / 90</div>
- <div id="missionHud">GÖREV: 5 BOTU ETKİSİZ HALE GETİR<br><span id="missionProgress">İlerleme: 0 / 5</span><br><span id="crateProgress">Yerdeki silahlar: yaklaş ve al</span></div><button id="loot">SİLAHI YERDEN AL</button>
+ <div id="missionHud">GÖREV: 5 BOTU ETKİSİZ HALE GETİR<br><span id="missionProgress">İlerleme: 0 / 5</span><br><span id="crateProgress">Silah ve sandık ara</span></div><button id="loot">SİLAHI YERDEN AL</button><button id="openCrate">SANDIĞI AÇ</button>
  <div id="cross">+</div><div id="hint">WASD hareket • Fareyle bak • Tıkla ateş et</div>
 </div>
 <div id="controls">
@@ -179,7 +179,7 @@ button.secondary{background:#29392f;color:white;border:1px solid #66796c}
 const $=id=>document.getElementById(id);
 let scene,camera,renderer,peer,conn,isHost=false,started=false,remote=null,remoteBody=null;
 let health=100,ammo=30,reserve=90,yaw=0,pitch=0,lastShot=0,keys={},move={x:0,y:0},touchLook=null;
-let singlePlayer=false,bots=[],groundWeapons=[],nearbyWeapon=null,botKills=0,weaponParts=[],rebuildSoldier=null,firstPersonGun=null;
+let singlePlayer=false,bots=[],groundWeapons=[],nearbyWeapon=null,lootCrates=[],nearbyCrate=null,botKills=0,weaponParts=[],rebuildSoldier=null,firstPersonGun=null;
 const weaponData={rifle:{name:'Taarruz Tüfeği',cost:0,damage:50,mag:30,reserve:90},smg:{name:'Hafif Makineli',cost:250,damage:28,mag:40,reserve:120},sniper:{name:'Keskin Nişancı',cost:500,damage:100,mag:5,reserve:25}};
 let currentWeapon='rifle',ownedWeapons=['rifle'],coins=500,level=1,xp=0,characterGender='male';
 try{coins=Number(localStorage.getItem('fl_coins')??500);level=Number(localStorage.getItem('fl_level')??1);xp=Number(localStorage.getItem('fl_xp')??0);ownedWeapons=JSON.parse(localStorage.getItem('fl_weapons')||'["rifle"]');characterGender=localStorage.getItem('fl_gender')||'male';}catch(e){}
@@ -207,6 +207,9 @@ function createGroundWeapon(id,x,z){
  const glow=new THREE.PointLight(0x9fc6a0,1.2,4);glow.position.y=.7;g.add(glow);g.position.set(x,.05,z);g.userData={weaponId:id,taken:false};scene.add(g);groundWeapons.push(g);
 }
 function pickupWeapon(g){if(!g||g.userData.taken)return;const id=g.userData.weaponId,w=weaponData[id];g.userData.taken=true;g.visible=false;currentWeapon=id;ammo=w.mag;reserve=w.reserve;applyWeaponModel();$('ammo').textContent=ammo+' / '+reserve;nearbyWeapon=null;$('loot').style.display='none';status('Yerden aldın: '+w.name);renderShop();}
+function createLootCrate(x,z){const g=new THREE.Group();const base=new THREE.Mesh(new THREE.BoxGeometry(1.35,.72,1),new THREE.MeshStandardMaterial({color:0x596b3b,roughness:.82}));base.position.y=.42;base.castShadow=true;base.receiveShadow=true;g.add(base);const lid=new THREE.Mesh(new THREE.BoxGeometry(1.42,.18,1.08),new THREE.MeshStandardMaterial({color:0x9b8650,metalness:.25,roughness:.55}));lid.position.y=.86;lid.castShadow=true;g.add(lid);const bandMat=new THREE.MeshStandardMaterial({color:0x252d24,metalness:.35,roughness:.6});for(const xx of [-.48,.48]){const band=new THREE.Mesh(new THREE.BoxGeometry(.09,.9,1.12),bandMat);band.position.set(xx,.57,0);g.add(band);}const light=new THREE.PointLight(0xc9e58a,1.4,5);light.position.y=1.25;g.add(light);g.position.set(x,0,z);g.userData={opened:false};scene.add(g);lootCrates.push(g);}
+function openLootCrate(g){if(!g||g.userData.opened)return;g.userData.opened=true;g.visible=false;nearbyCrate=null;$('openCrate').style.display='none';const reward=100+Math.floor(Math.random()*151);coins+=reward;let skinReward='';const locked=skinCatalog.filter(s=>!ownedSkins.includes(s.id)&&s.id!=='standard');if(locked.length&&Math.random()<.55){const skin=locked[Math.floor(Math.random()*locked.length)];ownedSkins.push(skin.id);skinReward=' • Yeni kaplama: '+skin.name;saveCollection();}saveProgress();renderShop();renderCollection();status('SANDIK AÇILDI! +'+reward+' oyun parası'+skinReward);const q=$('crateProgress');if(q)q.textContent='Açılan sandık: '+lootCrates.filter(c=>c.userData.opened).length+'/'+lootCrates.length;}
+
 
 
 const clock=new THREE.Clock(), ray=new THREE.Raycaster();
@@ -281,6 +284,7 @@ function makeScene(){
  const avatar=createSoldier(0x596847,true,characterGender);avatar.visible=false;scene.add(avatar);remoteBody=avatar;
  // Sandıklar kaldırıldı; haritada alınabilir silahlar var.
  createGroundWeapon('smg',-12,-10);createGroundWeapon('sniper',18,-24);createGroundWeapon('rifle',-28,22);createGroundWeapon('smg',34,31);
+ createLootCrate(-22,-18);createLootCrate(26,-38);createLootCrate(-42,28);createLootCrate(46,42);
  
  // Tek oyunculu eğitim modu için 10 detaylı taktik asker.
  for(let i=0;i<10;i++){
@@ -305,7 +309,7 @@ function startGame(){
 }
 function startSinglePlayer(){
  singlePlayer=true;health=100;ammo=weaponData[currentWeapon].mag;reserve=weaponData[currentWeapon].reserve;botKills=0;
- groundWeapons.forEach(g=>{g.userData.taken=false;g.visible=true;});updateMission();
+ groundWeapons.forEach(g=>{g.userData.taken=false;g.visible=true;});lootCrates.forEach(g=>{g.userData.opened=false;g.visible=true;});nearbyCrate=null;$('openCrate').style.display='none';updateMission();
  $('health').textContent='CAN: 100';$('ammo').textContent=ammo+' / '+reserve;
  const spawnPoints=[[-35,0,-35],[35,0,-35],[-35,0,35],[35,0,35],[-48,0,0],[48,0,0],[-15,0,-48],[15,0,48],[0,0,-30],[0,0,30]];
  bots.forEach((b,i)=>{b.userData.hp=100;b.userData.alive=true;b.userData.team=i%2;b.userData.shotCooldown=1+Math.random()*2;b.visible=true;b.position.set(spawnPoints[i][0],0,spawnPoints[i][2]);});
@@ -372,6 +376,7 @@ function animate(){
   nearbyWeapon=null;let nearest=999;
   groundWeapons.forEach(g=>{if(g.userData.taken)return;const d=camera.position.distanceTo(g.position);if(d<nearest){nearest=d;nearbyWeapon=g;}});
   if(nearest<3.4){$('loot').style.display='block';$('loot').textContent='SİLAHI YERDEN AL';}else{$('loot').style.display='none';nearbyWeapon=null;}
+  nearbyCrate=null;let crateDistance=999;lootCrates.forEach(g=>{if(g.userData.opened)return;const d=camera.position.distanceTo(g.position);if(d<crateDistance){crateDistance=d;nearbyCrate=g;}});$('openCrate').style.display=crateDistance<3.8?'block':'none';
   // İki takım birbirine düşmandır: yeşil takım oyuncuyla dost, diğer takım oyuncuya da saldırır.
   bots.forEach(b=>{
    if(!b.userData.alive)return;
@@ -467,7 +472,7 @@ $('host').onclick=hostRoom;$('join').onclick=joinRoom;
 $('collectionOpen').onclick=()=>{$('collectionPanel').style.display='flex';renderCollection()};
 $('collectionClose').onclick=()=>$('collectionPanel').style.display='none';
 $('shopOpen').onclick=()=>{$('shopPanel').style.display='flex';renderShop()};$('shopClose').onclick=()=>$('shopPanel').style.display='none';
-$('loot').onclick=()=>{if(nearbyWeapon&&camera.position.distanceTo(nearbyWeapon.position)<3.4)pickupWeapon(nearbyWeapon)};
+$('loot').onclick=()=>{if(nearbyWeapon&&camera.position.distanceTo(nearbyWeapon.position)<3.4)pickupWeapon(nearbyWeapon)};$('openCrate').onclick=()=>{if(nearbyCrate&&camera.position.distanceTo(nearbyCrate.position)<3.8)openLootCrate(nearbyCrate)};
 
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyR')reload()});document.addEventListener('keyup',e=>keys[e.code]=false);
 document.addEventListener('mousedown',e=>{if(started&&e.button===0)shoot()});
