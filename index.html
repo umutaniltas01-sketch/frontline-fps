@@ -217,9 +217,9 @@ const status=t=>$('status').textContent=t;
 function makeScene(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0x9aa99b);scene.fog=new THREE.Fog(0x9aa99b,90,520);
  camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,650);camera.position.set(0,1.7,7);scene.add(camera);
- renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;$('game').appendChild(renderer.domElement);
+ renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;$('game').appendChild(renderer.domElement);
  scene.add(new THREE.HemisphereLight(0xdce8df,0x394335,2));
- const sun=new THREE.DirectionalLight(0xffedcf,2.2);sun.position.set(-8,16,9);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-220;sun.shadow.camera.right=220;sun.shadow.camera.top=220;sun.shadow.camera.bottom=-220;sun.shadow.bias=-0.00015;scene.add(sun);
+ const sun=new THREE.DirectionalLight(0xffedcf,2.2);sun.position.set(-8,16,9);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-220;sun.shadow.camera.right=220;sun.shadow.camera.top=220;sun.shadow.camera.bottom=-220;sun.shadow.bias=-0.00015;scene.add(sun);
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(420,420),new THREE.MeshStandardMaterial({color:0x46533d,roughness:.88}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
  const grid=new THREE.GridHelper(420,210,0x59664b,0x59664b);grid.position.y=.015;scene.add(grid);
  const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.9});
