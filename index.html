@@ -218,7 +218,8 @@ function makeScene(){
  }
 
  // Uzak oyuncu için detaylı taktik asker.
- rebuildSoldier=(gender)=>createSoldier(0x596847,true,gender);\n const avatar=createSoldier(0x596847,true,characterGender);avatar.visible=false;scene.add(avatar);remoteBody=avatar;
+ rebuildSoldier=(gender)=>createSoldier(0x596847,true,gender);
+ const avatar=createSoldier(0x596847,true,characterGender);avatar.visible=false;scene.add(avatar);remoteBody=avatar;
  // Sandıklar kaldırıldı; haritada alınabilir silahlar var.
  createGroundWeapon('smg',-12,-10);createGroundWeapon('sniper',18,-24);createGroundWeapon('rifle',-28,22);createGroundWeapon('smg',34,31);
  
