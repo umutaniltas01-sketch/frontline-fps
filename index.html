@@ -6,6 +6,15 @@
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101812;color:#fff;font-family:system-ui,Arial;touch-action:none}
 body:before{content:"";position:fixed;inset:0;z-index:2;pointer-events:none;background:linear-gradient(110deg,#07100be8 0%,#0c1712c9 48%,#10181270 100%),radial-gradient(ellipse at 78% 48%,#73856855,transparent 55%)}
+
+#rotateNotice{display:none;position:fixed;inset:0;z-index:30;background:linear-gradient(145deg,#0b1510,#26382a);align-items:center;justify-content:center;text-align:center;padding:28px}
+#rotateNotice .rotate-card{max-width:300px}
+#rotateNotice .rotate-icon{font-size:58px;display:block;margin-bottom:16px;animation:tilt 1.8s ease-in-out infinite}
+#rotateNotice strong{display:block;font-size:20px;letter-spacing:2px}
+#rotateNotice p{color:#c2d0c0;font-size:13px}
+@keyframes tilt{0%,100%{transform:rotate(0)}50%{transform:rotate(90deg)}}
+@media (orientation:portrait) and (max-width:900px){#rotateNotice{display:flex}#lobby,#hud,#controls{display:none!important}}
+
 #lobby{width:min(94vw,510px);padding:22px;text-align:left;background:linear-gradient(145deg,#111c17f5,#17241ceF);border:1px solid #a8b99a55;box-shadow:0 24px 80px #000b;border-radius:18px;z-index:8}
 .menu-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px}
 .brand-mark{font-size:10px;letter-spacing:3px;color:#c6d6b2;font-weight:800}
@@ -54,6 +63,8 @@ button.secondary{background:#29392f;color:white;border:1px solid #66796c}
 </head>
 <body>
 <div id="game"></div>
+<div id="rotateNotice"><div class="rotate-card"><span class="rotate-icon">📱</span><strong>TELEFONU YATAY ÇEVİR</strong><p>FRONTLINE FPS, PUBG gibi yatay ekranda oynanır.</p></div></div>
+
 <div id="lobby" class="panel">
  <div class="menu-top"><div class="brand-mark">FRONTLINE STUDIOS</div><div class="live-tag">● TACTICAL COMBAT</div></div>
  <div class="menu-title">FRONTLINE</div><div class="menu-sub">FPS • COMBAT OPERATIONS</div>
@@ -134,7 +145,9 @@ function makeScene(){
 }
 function setStatus(t){status(t)}
 function startGame(){
- if(started)return;started=true;$('lobby').style.display='none';$('hud').style.display='block';$('controls').style.display='block';setStatus('');
+ if(started)return;
+ if(screen.orientation&&screen.orientation.lock){screen.orientation.lock('landscape').catch(()=>{});}
+ started=true;$('lobby').style.display='none';$('hud').style.display='block';$('controls').style.display='block';setStatus('');
  if(remoteBody)remoteBody.visible=!singlePlayer;
  bots.forEach(b=>b.visible=singlePlayer&&b.userData.alive);
  $('hint').textContent=singlePlayer?'10 BOTLU EĞİTİM • Sol joystick ile hareket et, sağdan bak':'Joystick ile hareket et • sağ taraftan bak';
