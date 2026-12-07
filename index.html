@@ -442,11 +442,8 @@ function openMapSelect(mode='single'){
  selectedGameMode=mode;selectedMapId='border';renderModeMaps(mode);
  $('mapSelect').style.display='flex';$('lobby').style.display='none';
  document.querySelectorAll('.map-mode').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));
- document.querySelectorAll('.map-option').forEach(b=>b.classList.toggle('selected',b.dataset.map==='border'));
  const notes={single:'10 botla geniş savaş alanında mücadele et. Silahları yerden topla, görevleri tamamla.',ops:'Görev tabanlı eğitim: aynı mevcut haritada botlara karşı savaş ve görev ilerlemeni tamamla.',multi:'Deneysel çevrim içi 1v1 bağlantı. 32 oyunculu sunucu sistemi henüz hazır değil.',br:'Battle Royale harita seçimi ve hayatta kalma modu hazırlanıyor; henüz maça girilemiyor.'};
  $('mapModeNote').textContent=notes[mode];
- $('selectedMapTitle').textContent='SINIR HATTI';
- $('selectedMapDesc').textContent=mode==='ops'?'Görev tabanlı bot savaşı için mevcut kırsal harita.':mode==='multi'?'Deneysel 1v1 bağlantı için mevcut savaş alanı.':mode==='br'?'Battle Royale harita alanı geliştirme aşamasında.':'Şu an oynanabilir harita. 10 bot, yerde silahlar ve görev sistemi.';
  $('mapStart').textContent=mode==='multi'?'1v1 ODA SEÇENEKLERİ ▶':mode==='br'?'YAKINDA':'MAÇA BAŞLA ▶';
  $('mapStart').disabled=mode==='br'||!selectedMapId;$('mapStart').style.opacity=$('mapStart').disabled?'.5':'1';
  $('mapFoot').textContent=mode==='br'?'Battle Royale modu ve ayrı ada haritası henüz geliştirilmedi.':'Çöl Üssü ve Orman Vadisi harita tasarımları sıradaki aşamada.';
