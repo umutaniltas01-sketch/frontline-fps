@@ -471,7 +471,7 @@ function shoot(){
   send({type:'shot',hit});
  }
  // Oyuncu mermi izi: hedefe kadar kısa, parlak bir iz.
- const tracerEnd=ray.ray.origin.clone().add(ray.ray.direction.clone().multiplyScalar(hit&&singlePlayer?Math.min(55,ray.ray.origin.distanceTo(hits[0].point)):42));
+ const tracerEnd=ray.ray.origin.clone().add(ray.ray.direction.clone().multiplyScalar(42));
  showTracer(camera.position.clone(),tracerEnd,currentWeapon==='sniper'?0xfff0bd:0xffc56b);
  // muzzle flash
  const flash=new THREE.PointLight(0xffbd62,2,2);flash.position.copy(camera.position).add(new THREE.Vector3(.3,-.25,-.8).applyQuaternion(camera.quaternion));scene.add(flash);setTimeout(()=>scene.remove(flash),45);
