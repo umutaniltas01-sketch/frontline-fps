@@ -410,8 +410,8 @@ function renderShop(){
  el.querySelectorAll('[data-gender]').forEach(b=>b.onclick=()=>{characterGender=b.dataset.gender;saveProgress();if(remoteBody&&rebuildSoldier){scene.remove(remoteBody);remoteBody=rebuildSoldier(characterGender);remoteBody.visible=!singlePlayer;scene.add(remoteBody);}if(menuScene&&menuSoldier&&rebuildPreviewSoldier){menuScene.remove(menuSoldier);menuSoldier=rebuildPreviewSoldier();menuSoldier.position.set(1.35,.12,0);menuSoldier.rotation.y=.16;menuSoldier.scale.setScalar(1.12);menuScene.add(menuSoldier);}renderShop();status('Karakterin değiştirildi.');});
 }
 function createGroundWeapon(id,x,z){
- const g=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(.18,.16,id==='sniper'?1.25:.82),mat(id==='sniper'?0x59634d:0x252d29));body.position.y=.35;g.add(body);
- const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,id==='sniper'?.9:.55,8),mat(0x788078));barrel.rotation.x=Math.PI/2;barrel.position.set(0,.37,id==='sniper'?.78:.55);g.add(barrel);
+ const g=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(.18,.16,id==='sniper'?1.25:.82),new THREE.MeshStandardMaterial({color:id==='sniper'?0x59634d:0x252d29,roughness:.9}));body.position.y=.35;g.add(body);
+ const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,id==='sniper'?.9:.55,8),new THREE.MeshStandardMaterial({color:0x788078,roughness:.9}));barrel.rotation.x=Math.PI/2;barrel.position.set(0,.37,id==='sniper'?.78:.55);g.add(barrel);
  const glow=new THREE.PointLight(0x9fc6a0,1.2,4);glow.position.y=.7;g.add(glow);g.position.set(x,.05,z);g.userData={weaponId:id,taken:false};scene.add(g);groundWeapons.push(g);
 }
 function pickupWeapon(g){if(!g||g.userData.taken)return;const id=g.userData.weaponId,w=weaponData[id];g.userData.taken=true;g.visible=false;currentWeapon=id;ammo=w.mag;reserve=w.reserve;applyWeaponModel();$('ammo').textContent=ammo+' / '+reserve;nearbyWeapon=null;$('loot').style.display='none';status('Yerden aldın: '+w.name);renderShop();}
@@ -422,6 +422,15 @@ function openLootCrate(g){if(!g||g.userData.opened)return;g.userData.opened=true
 
 const clock=new THREE.Clock(), ray=new THREE.Raycaster();
 const status=t=>$('status').textContent=t;
+function terrainHeight(x,z){
+ const edge=Math.max(Math.abs(x),Math.abs(z));
+ const fade=THREE.MathUtils.smoothstep(edge,42,92);
+ const rolling=Math.sin(x*.038+z*.021)*1.25+Math.cos(z*.047-x*.018)*.95+Math.sin((x+z)*.072)*.45;
+ const hill=(cx,cz,r,h,w)=>Math.max(0,1-Math.abs(Math.hypot(x-cx,z-cz)-r)/w)*h;
+ const ridges=hill(-112,-74,72,12,42)+hill(128,96,82,15,48)+hill(8,-156,66,10,36)+hill(-155,115,58,9,38)+hill(154,-125,64,11,42)+hill(12,155,76,8,48);
+ const villageSafe=1-THREE.MathUtils.smoothstep(Math.hypot(x-55,z-48),20,46);
+ return fade*(rolling*(1-villageSafe*.9)+ridges);
+}
 function makeScene(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0x87978b);scene.fog=new THREE.FogExp2(0xb4b9a9,0.00175);
   // Equirectangular sky: soft blue upper sky, warm horizon and subtle high clouds.
@@ -453,20 +462,7 @@ function makeScene(){
  terrainCtx.putImageData(terrainPixels,0,0);bumpCtx.putImageData(bumpPixels,0,0);
  const terrainTexture=new THREE.CanvasTexture(terrainCanvas),terrainBump=new THREE.CanvasTexture(bumpCanvas);for(const tex of [terrainTexture,terrainBump]){tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(18,18);tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());}terrainTexture.colorSpace=THREE.SRGBColorSpace;
  terrainTexture.colorSpace=THREE.SRGBColorSpace;
- function terrainHeight(x,z){
-  // Genel arazi dalgalari: tum harita bolgelerinde yumusak inis-cikislar.
-  const edge=Math.max(Math.abs(x),Math.abs(z));
-  const fade=THREE.MathUtils.smoothstep(edge,42,92);
-  const rolling=(Math.sin(x*.038+z*.021)*1.25+Math.cos(z*.047-x*.018)*.95+Math.sin((x+z)*.072)*.45);
-  // Haritanin farkli kenarlarinda genis, surulebilir tepe ve sirtlar.
-  const hill=(cx,cz,r,h,w)=>Math.max(0,1-Math.abs(Math.hypot(x-cx,z-cz)-r)/w)*h;
-  const ridges=
-    hill(-112,-74,72,12,42)+hill(128,96,82,15,48)+hill(8,-156,66,10,36)+
-    hill(-155,115,58,9,38)+hill(154,-125,64,11,42)+hill(12,155,76,8,48);
-  // Merkezdeki koy ve baslangic bolgesi daha duz tutulur.
-  const villageSafe=1-THREE.MathUtils.smoothstep(Math.hypot(x-55,z-48),20,46);
-  return fade*(rolling*(1-villageSafe*.9)+ridges);
- }
+
  const terrainGeo=new THREE.PlaneGeometry(420,420,100,100),pos=terrainGeo.attributes.position;
  for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=-pos.getY(i);pos.setZ(i,terrainHeight(x,z));}
  terrainGeo.computeVertexNormals();
