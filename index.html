@@ -383,6 +383,7 @@ button.secondary{background:#29392f;color:white;border:1px solid #66796c}
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 (()=>{
+ const boot=()=>{try{(()=>{
 const $=id=>document.getElementById(id);
 let scene,camera,renderer,menuScene,menuCamera,menuSoldier,rebuildPreviewSoldier,mobileQualityMode=false,peer,conn,isHost=false,started=false,remote=null,remoteBody=null;
 let health=100,ammo=30,reserve=90,yaw=0,pitch=0,recoil=0,lastShot=0,isReloading=false,reloadUntil=0,isFireHeld=false,keys={},move={x:0,y:0},touchLook=null;
@@ -968,6 +969,9 @@ $('lookzone').addEventListener('touchstart',e=>{let t=e.changedTouches[0];touchL
 $('lookzone').addEventListener('touchmove',e=>{if(!touchLook)return;for(const t of e.changedTouches)if(t.identifier===touchLook.id){look(t.clientX-touchLook.x,t.clientY-touchLook.y);touchLook.x=t.clientX;touchLook.y=t.clientY}},{passive:true});
 $('lookzone').addEventListener('touchend',()=>touchLook=null);
 makeScene();
+})();}catch(error){const el=document.getElementById('status');if(el)el.textContent='Oyun başlatılırken hata oluştu: '+(error&&error.message?error.message:'Bilinmeyen hata');console.error('SHADOW STRIKE:',error);}};
+ if(window.THREE){boot();}
+ else{const fallback=document.createElement('script');fallback.src='https://unpkg.com/three@0.160.0/build/three.min.js';fallback.onload=boot;fallback.onerror=()=>{const el=document.getElementById('status');if(el)el.textContent='3D oyun motoru yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.';};document.head.appendChild(fallback);}
 })();
 </script>
 </body></html>
