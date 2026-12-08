@@ -190,7 +190,7 @@ button.secondary{background:#29392f;color:white;border:1px solid #66796c}
 (()=>{
 const $=id=>document.getElementById(id);
 let scene,camera,renderer,peer,conn,isHost=false,started=false,remote=null,remoteBody=null;
-let health=100,ammo=30,reserve=90,yaw=0,pitch=0,recoil=0,lastShot=0,isReloading=false,reloadUntil=0,keys={},move={x:0,y:0},touchLook=null;
+let health=100,ammo=30,reserve=90,yaw=0,pitch=0,recoil=0,lastShot=0,isReloading=false,reloadUntil=0,isFireHeld=false,keys={},move={x:0,y:0},touchLook=null;
  let collisionBoxes=[],verticalVelocity=0,playerHeight=0,onGround=true,crouching=false,sprinting=false;
 let singlePlayer=false,bots=[],groundWeapons=[],nearbyWeapon=null,lootCrates=[],nearbyCrate=null,botKills=0,weaponParts=[],rebuildSoldier=null,firstPersonGun=null;
 const weaponData={rifle:{name:'Taarruz Tüfeği',cost:0,damage:50,mag:30,reserve:90,fireRate:165,reloadTime:1900},smg:{name:'Hafif Makineli',cost:250,damage:28,mag:40,reserve:120,fireRate:105,reloadTime:1650},sniper:{name:'Keskin Nişancı',cost:500,damage:100,mag:5,reserve:25,fireRate:720,reloadTime:2450}};
@@ -489,7 +489,7 @@ function reload(){
  },weaponData[currentWeapon].reloadTime);
 }
 function animate(){
- if(!started)return;requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
+ if(!started)return;requestAnimationFrame(animate);if(isFireHeld)shoot();const dt=Math.min(clock.getDelta(),.04);
  const forward=(keys.KeyW?1:0)-(keys.KeyS?1:0)-move.y;
  const side=(keys.KeyD?1:0)-(keys.KeyA?1:0)+move.x;
  const dir=new THREE.Vector3(side,0,-forward);if(dir.length()>1)dir.normalize();
@@ -625,14 +625,18 @@ $('loot').onclick=()=>{if(nearbyWeapon&&camera.position.distanceTo(nearbyWeapon.
 
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyR')reload();if(e.code==='Space'){e.preventDefault();jump();}if(e.code==='ControlLeft')setCrouch(true);if(e.code==='ShiftLeft'||e.code==='ShiftRight')sprinting=true;});
 document.addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='ControlLeft')setCrouch(false);if(e.code==='ShiftLeft'||e.code==='ShiftRight')sprinting=false;});
-document.addEventListener('mousedown',e=>{if(started&&e.button===0)shoot()});
+document.addEventListener('mousedown',e=>{if(started&&e.button===0)isFireHeld=true});
+document.addEventListener('mouseup',e=>{if(e.button===0)isFireHeld=false});
+window.addEventListener('blur',()=>{isFireHeld=false});
 document.addEventListener('mousemove',e=>{if(started&&document.pointerLockElement===renderer.domElement)look(e.movementX,e.movementY)});
 $('game').addEventListener('click',()=>{if(started&&matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.()});
 $('jump').addEventListener('pointerdown',e=>{e.preventDefault();jump()});
 $('crouch').addEventListener('pointerdown',e=>{e.preventDefault();setCrouch(!crouching)});
 $('sprint').addEventListener('pointerdown',e=>{e.preventDefault();sprinting=true;$('sprint').classList.add('active')});
 ['pointerup','pointercancel','pointerleave'].forEach(ev=>$('sprint').addEventListener(ev,()=>{sprinting=false;$('sprint').classList.remove('active')}));
-$('fire').addEventListener('touchstart',e=>{e.preventDefault();shoot()},{passive:false});$('fire').onclick=shoot;$('reload').onclick=reload;$('disconnect').onclick=()=>location.reload();
+$('fire').addEventListener('pointerdown',e=>{e.preventDefault();isFireHeld=true;$('fire').setPointerCapture?.(e.pointerId) });
+['pointerup','pointercancel','pointerleave','lostpointercapture'].forEach(ev=>$('fire').addEventListener(ev,()=>{isFireHeld=false}));
+$('reload').onclick=reload;$('disconnect').onclick=()=>location.reload();
 const stick=$('stick'),nub=$('nub');let stickId=null;
 stick.addEventListener('touchstart',e=>{e.preventDefault();stickId=e.changedTouches[0].identifier;stickMove(e.changedTouches[0])},{passive:false});
 stick.addEventListener('touchmove',e=>{for(const t of e.changedTouches)if(t.identifier===stickId)stickMove(t)},{passive:false});
