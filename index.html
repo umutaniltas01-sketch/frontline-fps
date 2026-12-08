@@ -194,7 +194,7 @@ button.secondary{background:#29392f;color:white;border:1px solid #66796c}
  #lobby>*{width:min(52%,680px)}
 }
 
-/* FRONTLINE lobby v2 — visibly different split-screen command lobby */
+/* SHADOW STRIKE command lobby with a live 3D soldier preview */
 #lobby{
   isolation:isolate;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
   width:100vw;height:100vh;height:100dvh;max-height:100dvh;left:0;top:0;transform:none;
@@ -214,18 +214,7 @@ button.secondary{background:#29392f;color:white;border:1px solid #66796c}
   repeating-linear-gradient(0deg,transparent 0 54px,#ffffff09 55px 56px,transparent 57px 110px),
   radial-gradient(ellipse at 79% 78%,#1c2c20 0 8%,transparent 34%);
 }
-#lobby:after{
- content:"";position:absolute;z-index:-1;pointer-events:none;right:4%;bottom:-4%;
- width:min(43vw,570px);height:94%;
- background:
-  radial-gradient(ellipse at 50% 11%,#171d1b 0 8%,transparent 8.7%),
-  radial-gradient(ellipse at 50% 8%,#3c463b 0 13%,transparent 13.8%),
-  radial-gradient(ellipse at 50% 25%,#263229 0 18%,transparent 18.7%),
-  linear-gradient(76deg,transparent 0 18%,#202a23 19% 34%,#65705b 35% 61%,#202923 62% 79%,transparent 80%),
-  linear-gradient(105deg,transparent 0 27%,#111a16 28% 40%,#778068 41% 57%,#17211b 58% 73%,transparent 74%);
- clip-path:polygon(40% 0,60% 0,68% 9%,65% 17%,76% 24%,89% 37%,100% 100%,0 100%,10% 39%,25% 25%,35% 17%,32% 8%);
- filter:drop-shadow(0 12px 34px #000e);opacity:.98;
-}
+#lobby:after{content:none}
 #lobby>*{position:relative;z-index:2;width:min(49%,620px);max-width:620px;flex-shrink:0}
 #lobby .menu-top{margin:0 0 8px}
 #lobby .brand-mark{font-size:10px;letter-spacing:4px;color:#e8edda}
@@ -296,7 +285,7 @@ button.secondary{background:#29392f;color:white;border:1px solid #66796c}
  <div class="online-row"><button id="host" class="secondary">ODA OLUŞTUR</button><button id="join" class="secondary">ODAYA KATIL</button></div>
  <input id="room" placeholder="Arkadaşının oda kodu">
  <div id="status">Eğitim modu hazır.</div>
- <div class="menu-foot">Çok oyunculu 32 kişilik mod ve Battle Royale henüz geliştirme aşamasında. Bu sürüm mobil tarayıcı prototipidir.</div>
+ <div class="menu-foot">Çok oyunculu 32 kişilik mod ve Battle Royale henüz geliştirme aşamasında. Bu sürüm mobil tarayıcı prototipidir. Menüdeki asker gerçek zamanlı 3D modeldir.</div>
 </div>
 
 <div id="mapSelect">
@@ -342,7 +331,7 @@ button.secondary{background:#29392f;color:white;border:1px solid #66796c}
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
-let scene,camera,renderer,peer,conn,isHost=false,started=false,remote=null,remoteBody=null;
+let scene,camera,renderer,menuScene,menuCamera,menuSoldier,rebuildPreviewSoldier,peer,conn,isHost=false,started=false,remote=null,remoteBody=null;
 let health=100,ammo=30,reserve=90,yaw=0,pitch=0,recoil=0,lastShot=0,isReloading=false,reloadUntil=0,isFireHeld=false,keys={},move={x:0,y:0},touchLook=null;
  let collisionBoxes=[],verticalVelocity=0,playerHeight=0,onGround=true,crouching=false,sprinting=false;
 let singlePlayer=false,bots=[],groundWeapons=[],nearbyWeapon=null,lootCrates=[],nearbyCrate=null,botKills=0,weaponParts=[],rebuildSoldier=null,firstPersonGun=null;
@@ -365,7 +354,7 @@ function renderShop(){
  const weapons=Object.entries(weaponData).map(([id,w])=>'<div class="shop-row"><div><strong>'+w.name+'</strong><br><span class="small">Hasar: '+w.damage+' • Şarjör: '+w.mag+'</span></div><button data-weapon="'+id+'">'+(ownedWeapons.includes(id)?(currentWeapon===id?'KUŞANILDI':'KUŞAN'):'🪙 '+w.cost+' AL')+'</button></div>').join('');
  el.innerHTML='<div class="section-label">SİLAHLAR</div>'+weapons+'<div class="section-label">KARAKTERİNİ SEÇ</div><div class="shop-row"><div><strong>Erkek asker</strong><br><span class="small">Yüz detaylı taktik karakter</span></div><button data-gender="male">'+(characterGender==='male'?'SEÇİLİ':'SEÇ')+'</button></div><div class="shop-row"><div><strong>Kadın asker</strong><br><span class="small">Yüz detaylı taktik karakter</span></div><button data-gender="female">'+(characterGender==='female'?'SEÇİLİ':'SEÇ')+'</button></div><p class="small">Silahlar oyun parasıyla alınır. Yerde bulduğun silahı almak için yanına yaklaş.</p>';
  el.querySelectorAll('[data-weapon]').forEach(b=>b.onclick=()=>{const id=b.dataset.weapon,w=weaponData[id];if(!ownedWeapons.includes(id)){if(coins<w.cost){status('Yeterli oyun paran yok.');return;}coins-=w.cost;ownedWeapons.push(id);}currentWeapon=id;ammo=w.mag;reserve=w.reserve;applyWeaponModel();$('ammo').textContent=ammo+' / '+reserve;saveProgress();renderShop();status(w.name+' kuşanıldı.');});
- el.querySelectorAll('[data-gender]').forEach(b=>b.onclick=()=>{characterGender=b.dataset.gender;saveProgress();if(remoteBody&&rebuildSoldier){scene.remove(remoteBody);remoteBody=rebuildSoldier(characterGender);remoteBody.visible=!singlePlayer;scene.add(remoteBody);}renderShop();status('Karakterin değiştirildi.');});
+ el.querySelectorAll('[data-gender]').forEach(b=>b.onclick=()=>{characterGender=b.dataset.gender;saveProgress();if(remoteBody&&rebuildSoldier){scene.remove(remoteBody);remoteBody=rebuildSoldier(characterGender);remoteBody.visible=!singlePlayer;scene.add(remoteBody);}if(menuScene&&menuSoldier&&rebuildPreviewSoldier){menuScene.remove(menuSoldier);menuSoldier=rebuildPreviewSoldier();menuSoldier.position.set(2.15,.12,0);menuSoldier.rotation.y=.16;menuSoldier.scale.setScalar(1.12);menuScene.add(menuSoldier);}renderShop();status('Karakterin değiştirildi.');});
 }
 function createGroundWeapon(id,x,z){
  const g=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(.18,.16,id==='sniper'?1.25:.82),mat(id==='sniper'?0x59634d:0x252d29));body.position.y=.35;g.add(body);
@@ -519,6 +508,13 @@ function makeScene(){
   part(new THREE.ConeGeometry(.035,.09,6),skin,0,1.79,.245,Math.PI,0,0);
   part(new THREE.BoxGeometry(.075,.018,.02),mat(0x694b42),0,1.735,.22);
   if(gender==='female'){part(new THREE.SphereGeometry(.12,8,7),darkCloth,-.17,1.84,-.01);part(new THREE.SphereGeometry(.12,8,7),darkCloth,.17,1.84,-.01);}else{part(new THREE.BoxGeometry(.25,.08,.16),darkCloth,0,1.7,-.01);}
+  // Gözlük, kask rayı ve yüz koruması.
+  part(new THREE.BoxGeometry(.34,.075,.055),black,0,1.865,.215);
+  part(new THREE.BoxGeometry(.145,.065,.025),mat(0x53665f),-.085,1.865,.25);
+  part(new THREE.BoxGeometry(.145,.065,.025),mat(0x53665f),.085,1.865,.25);
+  part(new THREE.BoxGeometry(.39,.045,.07),edge,0,2.045,-.005);
+  part(new THREE.BoxGeometry(.055,.12,.07),black,-.235,1.92,-.015);
+  part(new THREE.BoxGeometry(.055,.12,.07),black,.235,1.92,-.015);
   // Taktik teçhizat: sırt çantası, göğüs kayışları, şarjör cepleri ve dizlikler.
   part(new THREE.BoxGeometry(.42,.62,.22),darkCloth,0,1.12,-.31);
   part(new THREE.BoxGeometry(.48,.12,.25),edge,0,1.48,-.31);
@@ -528,7 +524,19 @@ function makeScene(){
    part(new THREE.BoxGeometry(.16,.16,.08),armor,side*.19,.37,.18);
    part(new THREE.BoxGeometry(.16,.11,.07),edge,side*.19,.29,.225);
    part(new THREE.BoxGeometry(.11,.12,.12),black,side*.51,.62,.16);
+   part(new THREE.BoxGeometry(.19,.2,.13),armor,side*.19,1.13,.31);
+   part(new THREE.BoxGeometry(.15,.055,.035),edge,side*.19,1.04,.385);
+   part(new THREE.BoxGeometry(.22,.12,.18),darkCloth,side*.19,.78,.04);
+   part(new THREE.BoxGeometry(.16,.055,.035),edge,side*.19,.78,.14);
   }
+  // Kemer, telsiz ve dizlik bağlantıları.
+  part(new THREE.BoxGeometry(.57,.1,.39),black,0,.79,0);
+  part(new THREE.BoxGeometry(.12,.09,.035),edge,0,.79,.215);
+  part(new THREE.BoxGeometry(.12,.26,.1),darkCloth,-.39,1.2,-.1);
+  part(new THREE.CylinderGeometry(.012,.012,.24,6),black,-.39,1.42,-.1);
+  part(new THREE.BoxGeometry(.12,.1,.035),mat(0xb0b88a),.48,1.32,.14);
+  part(new THREE.BoxGeometry(.22,.07,.035),edge,-.19,.27,.24);
+  part(new THREE.BoxGeometry(.22,.07,.035),edge,.19,.27,.24);
   // Kask bağlantıları, kulaklık ve saha ekipmanı.
   part(new THREE.BoxGeometry(.08,.12,.08),black,-.22,1.82,.02);
   part(new THREE.BoxGeometry(.08,.12,.08),black,.22,1.82,.02);
@@ -547,6 +555,9 @@ function makeScene(){
    const magazine=new THREE.Mesh(new THREE.BoxGeometry(.09,.22,.12),gunBlack);magazine.position.set(0,-.16,.28);magazine.rotation.x=-.12;rifle.add(magazine);
    const optic=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.16,10),gunMetal);optic.rotation.x=Math.PI/2;optic.position.set(0,.105,.16);rifle.add(optic);
    const frontSight=new THREE.Mesh(new THREE.BoxGeometry(.035,.09,.035),gunMetal);frontSight.position.set(0,.1,.62);rifle.add(frontSight);
+   const grip=new THREE.Mesh(new THREE.BoxGeometry(.075,.19,.11),gunBlack);grip.position.set(0,-.12,.05);grip.rotation.x=-.18;rifle.add(grip);
+   const rail=new THREE.Mesh(new THREE.BoxGeometry(.055,.035,.48),gunMetal);rail.position.set(0,.11,.38);rifle.add(rail);
+   const flashlight=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.13,8),gunMetal);flashlight.rotation.x=Math.PI/2;flashlight.position.set(.09,.015,.55);rifle.add(flashlight);
    rifle.position.set(.34,1.17,.22);rifle.rotation.x=-.12;soldier.add(rifle);
   }
   return soldier;
@@ -555,6 +566,19 @@ function makeScene(){
  // Uzak oyuncu için detaylı taktik asker.
  rebuildSoldier=(gender)=>createSoldier(0x596847,true,gender);
  const avatar=createSoldier(0x596847,true,characterGender);avatar.visible=false;scene.add(avatar);remoteBody=avatar;
+ // Ana menüde ayrı sahnede render edilen gerçek 3D asker vitrini.
+ menuScene=new THREE.Scene();menuScene.background=new THREE.Color(0x657568);menuScene.fog=new THREE.Fog(0x657568,15,32);
+ menuCamera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,80);menuCamera.position.set(0,1.55,7.2);menuCamera.lookAt(2.05,1.03,0);
+ menuScene.add(new THREE.HemisphereLight(0xe5eddf,0x293329,2.1));
+ const menuKey=new THREE.DirectionalLight(0xffe3b4,3.1);menuKey.position.set(-3,7,5);menuKey.castShadow=true;menuKey.shadow.mapSize.set(1024,1024);menuScene.add(menuKey);
+ const menuRim=new THREE.DirectionalLight(0x9eb8c9,1.7);menuRim.position.set(5,4,-4);menuScene.add(menuRim);
+ const menuFloor=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshStandardMaterial({color:0x354438,roughness:1}));menuFloor.rotation.x=-Math.PI/2;menuFloor.position.y=-.08;menuFloor.receiveShadow=true;menuScene.add(menuFloor);
+ const stage=new THREE.Mesh(new THREE.CylinderGeometry(1.12,1.28,.16,40),new THREE.MeshStandardMaterial({color:0x4b5547,metalness:.28,roughness:.72}));stage.position.set(2.15,.02,0);stage.receiveShadow=true;stage.castShadow=true;menuScene.add(stage);
+ const stageRing=new THREE.Mesh(new THREE.TorusGeometry(1.12,.025,8,48),new THREE.MeshStandardMaterial({color:0xb2bd8b,metalness:.35,roughness:.4}));stageRing.rotation.x=Math.PI/2;stageRing.position.set(2.15,.11,0);menuScene.add(stageRing);
+ rebuildPreviewSoldier=()=>createSoldier(0x596847,true,characterGender);
+ menuSoldier=rebuildPreviewSoldier();menuSoldier.position.set(2.15,.12,0);menuSoldier.rotation.y=.16;menuSoldier.scale.setScalar(1.12);menuSoldier.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});menuScene.add(menuSoldier);
+ function renderLobbyPreview(){if(started||!renderer||!menuScene)return;requestAnimationFrame(renderLobbyPreview);const t=performance.now()*.001;if(menuSoldier){menuSoldier.rotation.y=.16+Math.sin(t*.38)*.09;menuSoldier.position.y=.12+Math.sin(t*1.25)*.018;}renderer.render(menuScene,menuCamera);}
+ renderLobbyPreview();
  // Sandıklar kaldırıldı; haritada alınabilir silahlar var.
  createGroundWeapon('smg',-12,-10);createGroundWeapon('sniper',18,-24);createGroundWeapon('rifle',-28,22);createGroundWeapon('smg',34,31);
  createLootCrate(-22,-18);createLootCrate(26,-38);createLootCrate(-42,28);createLootCrate(46,42);
@@ -568,7 +592,7 @@ function makeScene(){
   bot.userData={hp:100,alive:true,team:i%2,phase:Math.random()*6.28,shotCooldown:1+Math.random()*2};
   bot.visible=false;scene.add(bot);bots.push(bot);
  }
- window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5))});
+ window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(menuCamera){menuCamera.aspect=innerWidth/innerHeight;menuCamera.updateProjectionMatrix();}renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5))});
 }
 function setStatus(t){status(t)}
 function startGame(){
