@@ -850,12 +850,12 @@ function look(dx,dy){yaw-=dx*.004*lookSensitivity;pitch=THREE.MathUtils.clamp(pi
 let selectedGameMode='single',selectedMapId='border';
 const mapCatalog={
  single:[
-  {id:'border',name:'SINIR HATTI',desc:'Geniş kırsal eğitim alanı • 10 bot',available:true,state:'HAZIR',art:'',meta:'Kırsal alan • Binalar • Ana yollar'},
+  {id:'border',name:'DAĞLIK BÖLGE',desc:'Yokuşlu dağlar, köy, yollar ve sürülebilir araçlar • 10 bot',available:true,state:'HAZIR',art:'forest',meta:'Dağlar • Köy • Arabalar • Motosikletler'},
   {id:'desert',name:'ÇÖL ÜSSÜ',desc:'Kurak arazi ve askerî üs',available:false,state:'YAKINDA',art:'desert',meta:'Açık çöl • Uzun menzil çatışmaları'},
   {id:'forest',name:'ORMAN VADİSİ',desc:'Yoğun orman ve pusu noktaları',available:false,state:'YAKINDA',art:'forest',meta:'Sık orman • Tepeler • Gizlilik'}
  ],
  ops:[
-  {id:'border',name:'SINIR HATTI OPERASYONU',desc:'Mevcut haritada 10 botlu görev savaşı',available:true,state:'HAZIR',art:'',meta:'Görev • 10 bot • Silah toplama'},
+  {id:'border',name:'DAĞLIK BÖLGE OPERASYONU',desc:'Dağ köyünde 10 botlu görev savaşı, araçlar ve mini harita',available:true,state:'HAZIR',art:'forest',meta:'Dağ • Köy • Araçlar • 10 bot'},
   {id:'desert',name:'LİMAN BASKINI',desc:'Liman ve depo bölgesine operasyon',available:false,state:'YAKINDA',art:'desert',meta:'Depolar • Rıhtım • Baskın'},
   {id:'forest',name:'DAĞ KARAKOLU',desc:'Dağlık bölgede gizli görev',available:false,state:'YAKINDA',art:'forest',meta:'Dağ • Orman • Gizli görev'}
  ],
@@ -895,7 +895,7 @@ function openMapSelect(mode='single'){
  $('mapModeNote').textContent=notes[mode];
  $('mapStart').textContent=mode==='multi'?'1v1 ODA SEÇENEKLERİ ▶':mode==='br'?'YAKINDA':'MAÇA BAŞLA ▶';
  $('mapStart').disabled=mode==='br'||!selectedMapId;$('mapStart').style.opacity=$('mapStart').disabled?'.5':'1';
- $('mapFoot').textContent=mode==='br'?'Battle Royale modu ve ayrı ada haritası henüz geliştirilmedi.':'Çöl Üssü ve Orman Vadisi harita tasarımları sıradaki aşamada.';
+ $('mapFoot').textContent=mode==='br'?'Battle Royale modu ve ayrı ada haritası henüz geliştirilmedi.':'Dağlık Bölge'de köy, arabalar, motosikletler ve mini harita bulunur. Çöl Üssü sıradaki aşamada.';
 }
 $('single').onclick=()=>openMapSelect('single');
 $('opsMode').onclick=()=>openMapSelect('ops');
