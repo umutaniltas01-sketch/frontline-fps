@@ -262,6 +262,42 @@ button.secondary{background:#29392f;color:white;border:1px solid #66796c}
 }
 @media(min-width:1000px){#lobby{padding-left:6vw}#lobby>*{width:min(45%,650px)}}
 
+
+/* Compact map picker + clear main-menu play flow */
+.lobby-actions{display:flex;gap:8px;width:min(49%,620px);margin:8px 0 2px}
+#lobby .lobby-actions button{width:50%;margin:0;min-height:42px;border-radius:4px;padding:8px 10px;font-size:11px;letter-spacing:.7px}
+#lobby #mapPickerOpen{background:#18271fdd;border:1px solid #c1d0a477;color:#edf1e4}
+#lobby #mapPickerOpen span{display:block;font-size:8px;color:#c7d6b8;margin-top:2px;letter-spacing:.5px}
+#lobby #playNow{background:linear-gradient(110deg,#e3edbd,#9db77c);color:#142017;border:1px solid #f4f7d8;font-size:13px;font-weight:1000;letter-spacing:1.5px;box-shadow:0 5px 18px #0007}
+#mapSelect{background:#07100dc9;padding:8px}
+#mapCard{width:min(88vw,760px);max-height:82vh;padding:14px 16px;border-radius:10px}
+.map-head{padding-bottom:7px}
+.map-heading{font-size:clamp(18px,3vw,27px)}
+.map-cards{gap:8px;margin:10px 0}
+.map-option{min-height:104px}
+.map-art{height:76px;padding:7px}
+.map-meta{padding:6px 8px;font-size:9px}
+.map-modebar{margin:9px 0 6px}
+.map-mode-note{padding:7px 9px;font-size:10px}
+.map-bottom{gap:8px}
+.map-description{font-size:10px}
+#mapStart{min-width:150px;padding:10px 14px}
+.map-foot{margin-top:6px}
+@media(max-width:700px) and (orientation:landscape){
+ .lobby-actions{width:54%;margin:5px 0}
+ #lobby .lobby-actions button{min-height:34px;padding:5px;font-size:9px}
+ #mapCard{width:min(92vw,700px);max-height:88vh;padding:9px 11px}
+ .map-cards{margin:7px 0;gap:5px}
+ .map-option{min-height:84px}
+ .map-art{height:55px}
+ .map-meta{font-size:7px;padding:4px}
+ .map-modebar{margin:6px 0 4px}
+ .map-mode{padding:6px 3px}
+ .map-mode-note{padding:5px 7px;font-size:8px}
+ .map-head .small{font-size:8px}
+ #mapStart{min-width:120px;padding:7px;font-size:9px}
+}
+
 </style>
 </head>
 <body>
@@ -279,6 +315,7 @@ button.secondary{background:#29392f;color:white;border:1px solid #66796c}
   <button id="brMode" class="mode-tile"><strong>BATTLE ROYALE</strong><span>Hayatta kalma haritaları • Geliştirmede</span></button>
   <button id="opsMode" class="mode-tile"><strong>OPERASYONLAR</strong><span>Görev tabanlı bot savaşları</span></button>
  </div>
+ <div class="lobby-actions"><button id="mapPickerOpen" class="secondary">▦ HARİTA SEÇ <span id="lobbyMapName">SINIR HATTI</span></button><button id="playNow">▶ OYNA</button></div>
  <button id="shopOpen">🛒 SİLAH DÜKKÂNI • KARAKTERLER</button><button id="collectionOpen" class="secondary">GÖREVLER • SİLAH KOLEKSİYONU</button>
  <div class="menu-divider"></div>
  <div class="section-label">ARKADAŞINLA OYNA • DENEYSEL 1v1</div>
@@ -309,7 +346,7 @@ button.secondary{background:#29392f;color:white;border:1px solid #66796c}
     <div class="map-art forest"><span>ORMAN VADİSİ</span></div><span class="map-state">YAKINDA</span><div class="map-meta">Sık orman • Tepeler • Pusu noktaları</div>
    </button>
   </div>
-  <div class="map-bottom"><div class="map-description"><strong id="selectedMapTitle">SINIR HATTI</strong><br><span id="selectedMapDesc">Şu an oynanabilir harita. 10 bot, yerde silahlar ve görev sistemi.</span></div><button id="mapStart">MAÇA BAŞLA ▶</button></div>
+  <div class="map-bottom"><div class="map-description"><strong id="selectedMapTitle">SINIR HATTI</strong><br><span id="selectedMapDesc">Şu an oynanabilir harita. 10 bot, yerde silahlar ve görev sistemi.</span></div><button id="mapStart">✓ SEÇİMİ ONAYLA</button></div>
   <div class="map-foot" id="mapFoot">Diğer haritalar sıradaki geliştirme aşamasında açılacak.</div>
  </div>
 </div>
@@ -354,7 +391,7 @@ function renderShop(){
  const weapons=Object.entries(weaponData).map(([id,w])=>'<div class="shop-row"><div><strong>'+w.name+'</strong><br><span class="small">Hasar: '+w.damage+' • Şarjör: '+w.mag+'</span></div><button data-weapon="'+id+'">'+(ownedWeapons.includes(id)?(currentWeapon===id?'KUŞANILDI':'KUŞAN'):'🪙 '+w.cost+' AL')+'</button></div>').join('');
  el.innerHTML='<div class="section-label">SİLAHLAR</div>'+weapons+'<div class="section-label">KARAKTERİNİ SEÇ</div><div class="shop-row"><div><strong>Erkek asker</strong><br><span class="small">Yüz detaylı taktik karakter</span></div><button data-gender="male">'+(characterGender==='male'?'SEÇİLİ':'SEÇ')+'</button></div><div class="shop-row"><div><strong>Kadın asker</strong><br><span class="small">Yüz detaylı taktik karakter</span></div><button data-gender="female">'+(characterGender==='female'?'SEÇİLİ':'SEÇ')+'</button></div><p class="small">Silahlar oyun parasıyla alınır. Yerde bulduğun silahı almak için yanına yaklaş.</p>';
  el.querySelectorAll('[data-weapon]').forEach(b=>b.onclick=()=>{const id=b.dataset.weapon,w=weaponData[id];if(!ownedWeapons.includes(id)){if(coins<w.cost){status('Yeterli oyun paran yok.');return;}coins-=w.cost;ownedWeapons.push(id);}currentWeapon=id;ammo=w.mag;reserve=w.reserve;applyWeaponModel();$('ammo').textContent=ammo+' / '+reserve;saveProgress();renderShop();status(w.name+' kuşanıldı.');});
- el.querySelectorAll('[data-gender]').forEach(b=>b.onclick=()=>{characterGender=b.dataset.gender;saveProgress();if(remoteBody&&rebuildSoldier){scene.remove(remoteBody);remoteBody=rebuildSoldier(characterGender);remoteBody.visible=!singlePlayer;scene.add(remoteBody);}if(menuScene&&menuSoldier&&rebuildPreviewSoldier){menuScene.remove(menuSoldier);menuSoldier=rebuildPreviewSoldier();menuSoldier.position.set(2.15,.12,0);menuSoldier.rotation.y=.16;menuSoldier.scale.setScalar(1.12);menuScene.add(menuSoldier);}renderShop();status('Karakterin değiştirildi.');});
+ el.querySelectorAll('[data-gender]').forEach(b=>b.onclick=()=>{characterGender=b.dataset.gender;saveProgress();if(remoteBody&&rebuildSoldier){scene.remove(remoteBody);remoteBody=rebuildSoldier(characterGender);remoteBody.visible=!singlePlayer;scene.add(remoteBody);}if(menuScene&&menuSoldier&&rebuildPreviewSoldier){menuScene.remove(menuSoldier);menuSoldier=rebuildPreviewSoldier();menuSoldier.position.set(1.35,.12,0);menuSoldier.rotation.y=.16;menuSoldier.scale.setScalar(1.12);menuScene.add(menuSoldier);}renderShop();status('Karakterin değiştirildi.');});
 }
 function createGroundWeapon(id,x,z){
  const g=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(.18,.16,id==='sniper'?1.25:.82),mat(id==='sniper'?0x59634d:0x252d29));body.position.y=.35;g.add(body);
@@ -573,8 +610,8 @@ function makeScene(){
  const menuKey=new THREE.DirectionalLight(0xffe3b4,3.1);menuKey.position.set(-3,7,5);menuKey.castShadow=false;menuScene.add(menuKey);
  const menuRim=new THREE.DirectionalLight(0x9eb8c9,1.7);menuRim.position.set(5,4,-4);menuScene.add(menuRim);
  const menuFloor=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshStandardMaterial({color:0x354438,roughness:1}));menuFloor.rotation.x=-Math.PI/2;menuFloor.position.y=-.08;menuFloor.receiveShadow=false;menuScene.add(menuFloor);
- const stage=new THREE.Mesh(new THREE.CylinderGeometry(1.12,1.28,.16,40),new THREE.MeshStandardMaterial({color:0x4b5547,metalness:.28,roughness:.72}));stage.position.set(2.15,.02,0);stage.receiveShadow=false;stage.castShadow=false;menuScene.add(stage);
- const stageRing=new THREE.Mesh(new THREE.TorusGeometry(1.12,.025,8,48),new THREE.MeshStandardMaterial({color:0xb2bd8b,metalness:.35,roughness:.4}));stageRing.rotation.x=Math.PI/2;stageRing.position.set(2.15,.11,0);menuScene.add(stageRing);
+ const stage=new THREE.Mesh(new THREE.CylinderGeometry(1.12,1.28,.16,40),new THREE.MeshStandardMaterial({color:0x4b5547,metalness:.28,roughness:.72}));stage.position.set(1.35,.02,0);stage.receiveShadow=false;stage.castShadow=false;menuScene.add(stage);
+ const stageRing=new THREE.Mesh(new THREE.TorusGeometry(1.12,.025,8,48),new THREE.MeshStandardMaterial({color:0xb2bd8b,metalness:.35,roughness:.4}));stageRing.rotation.x=Math.PI/2;stageRing.position.set(1.35,.11,0);menuScene.add(stageRing);
  rebuildPreviewSoldier=()=>createSoldier(0x596847,true,characterGender);
  menuSoldier=rebuildPreviewSoldier();menuSoldier.position.set(2.15,.12,0);menuSoldier.rotation.y=.16;menuSoldier.scale.setScalar(1.12);menuSoldier.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});menuScene.add(menuSoldier);
  let lastLobbyFrame=0;function renderLobbyPreview(now=0){if(started||!renderer||!menuScene)return;requestAnimationFrame(renderLobbyPreview);if(now-lastLobbyFrame<(mobileQualityMode?55:33))return;lastLobbyFrame=now;const t=now*.001;if(menuSoldier){menuSoldier.rotation.y=.16+Math.sin(t*.38)*.09;menuSoldier.position.y=.12+Math.sin(t*1.25)*.018;}renderer.render(menuScene,menuCamera);}
@@ -797,13 +834,19 @@ $('opsMode').onclick=()=>openMapSelect('ops');
 $('multiMode').onclick=()=>openMapSelect('multi');
 $('brMode').onclick=()=>openMapSelect('br');
 document.querySelectorAll('.map-mode').forEach(b=>b.onclick=()=>openMapSelect(b.dataset.mode));
-$('mapBack').onclick=()=>{$('mapSelect').style.display='none';$('lobby').style.display='block';};
+$('mapBack').onclick=()=>{$('mapSelect').style.display='none';$('lobby').style.display='flex';};
+$('mapPickerOpen').onclick=()=>openMapSelect(selectedGameMode||'single');
 $('mapStart').onclick=()=>{
  if(selectedGameMode==='br'||!selectedMapId)return;
- $('mapSelect').style.display='none';
- if(selectedGameMode==='multi'){$('lobby').style.display='block';status('Sınır Hattı seçildi. Deneysel 1v1 için oda oluştur veya oda koduna katıl.');return;}
- $('lobby').style.display='none';
- startSinglePlayer();
+ $('mapSelect').style.display='none';$('lobby').style.display='flex';
+ const picked=mapCatalog[selectedGameMode].find(m=>m.id===selectedMapId);
+ $('lobbyMapName').textContent=picked?picked.name:'HARİTA SEÇİLMEDİ';
+ status((picked?picked.name:'Harita')+' seçildi. Ana menüden OYNA tuşuna bas.');
+};
+$('playNow').onclick=()=>{
+ if(selectedGameMode==='br'){status('Battle Royale modu henüz geliştirme aşamasında.');return;}
+ if(selectedGameMode==='multi'){status('Çok oyunculu için ODA OLUŞTUR veya ODAYA KATIL düğmesini kullan.');return;}
+ $('lobby').style.display='none';startSinglePlayer();
  if(selectedGameMode==='ops'){$('hint').textContent='OPERASYON • 10 BOT • Görevleri tamamla, silahları topla.';status('Operasyon başladı: görevlerini tamamla!');}
 };
 $('host').onclick=hostRoom;$('join').onclick=joinRoom;
