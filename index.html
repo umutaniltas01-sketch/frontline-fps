@@ -568,7 +568,7 @@ function makeScene(){
  const avatar=createSoldier(0x596847,true,characterGender);avatar.visible=false;scene.add(avatar);remoteBody=avatar;
  // Ana menüde ayrı sahnede render edilen gerçek 3D asker vitrini.
  menuScene=new THREE.Scene();menuScene.background=new THREE.Color(0x657568);menuScene.fog=new THREE.Fog(0x657568,15,32);
- menuCamera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,80);menuCamera.position.set(0,1.55,7.2);menuCamera.lookAt(2.05,1.03,0);
+ menuCamera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,80);menuCamera.position.set(0,1.55,7.2);menuCamera.lookAt(0,1.03,0);
  menuScene.add(new THREE.HemisphereLight(0xe5eddf,0x293329,2.1));
  const menuKey=new THREE.DirectionalLight(0xffe3b4,3.1);menuKey.position.set(-3,7,5);menuKey.castShadow=true;menuKey.shadow.mapSize.set(1024,1024);menuScene.add(menuKey);
  const menuRim=new THREE.DirectionalLight(0x9eb8c9,1.7);menuRim.position.set(5,4,-4);menuScene.add(menuRim);
