@@ -525,6 +525,39 @@ function makeScene(){
   const bush=new THREE.Mesh(new THREE.DodecahedronGeometry(.55+Math.random()*.55,0),shrubMats[i%3]);
   bush.position.set(x,.42,z);bush.scale.set(1.25,.8,1);bush.rotation.y=Math.random()*6.28;scene.add(bush);
  }
+
+ // Mobil dostu çevre paketi: tek çizim çağrısında çimen kümeleri.
+ const grassGeo=new THREE.BufferGeometry();
+ const grassVerts=[];
+ for(let blade=0;blade<3;blade++){
+  const a=blade*Math.PI/3,dx=Math.cos(a)*.12,dz=Math.sin(a)*.12;
+  grassVerts.push(-dx,0,-dz,dx,0,dz,Math.cos(a)*.035,.42,Math.sin(a)*.035);
+ }
+ grassGeo.setAttribute('position',new THREE.Float32BufferAttribute(grassVerts,3));grassGeo.computeVertexNormals();
+ const grassMat=new THREE.MeshStandardMaterial({color:0x84945a,roughness:1,side:THREE.DoubleSide});
+ const grassCount=mobileQuality?520:1050,grass=new THREE.InstancedMesh(grassGeo,grassMat,grassCount),dummy=new THREE.Object3D();
+ let grassPlaced=0,grassTries=0;
+ while(grassPlaced<grassCount&&grassTries<grassCount*5){
+  grassTries++;
+  const x=(Math.random()-.5)*380,z=(Math.random()-.5)*380;
+  if(Math.abs(x)<17||Math.abs(z)<17)continue;
+  if(Math.hypot(x-55,z-48)<38)continue;
+  const y=terrainHeight(x,z);
+  dummy.position.set(x,y+.015,z);dummy.rotation.y=Math.random()*Math.PI*2;
+  const scale=.65+Math.random()*.9;dummy.scale.set(scale,scale,scale);dummy.updateMatrix();
+  grass.setMatrixAt(grassPlaced,dummy.matrix);
+  const shade=[0x78884c,0x8d995d,0x667b48,0x9a9a60][grassPlaced%4];
+  grass.setColorAt(grassPlaced,new THREE.Color(shade));grassPlaced++;
+ }
+ grass.count=grassPlaced;grass.instanceMatrix.needsUpdate=true;if(grass.instanceColor)grass.instanceColor.needsUpdate=true;scene.add(grass);
+ // Uzak ufukta dağ silüetleri: araziye derinlik hissi verir, az sayıda poligon kullanır.
+ const farMountainMat=new THREE.MeshStandardMaterial({color:0x59685c,roughness:1,fog:true});
+ for(let i=0;i<10;i++){
+  const a=i/10*Math.PI*2,r=174+(i%3)*9,x=Math.cos(a)*r,z=Math.sin(a)*r;
+  const h=25+(i%4)*9,rad=24+(i%3)*8;
+  const peak=new THREE.Mesh(new THREE.ConeGeometry(rad,h,5),farMountainMat);
+  peak.position.set(x,terrainHeight(x,z)+h*.48,z);peak.rotation.y=a*.7;peak.receiveShadow=!mobileQuality;scene.add(peak);
+ }
  for(let i=0;i<12;i++){
   const x=-78+i*14,z=(i%2?13:-13);
   const barrier=new THREE.Mesh(new THREE.BoxGeometry(3.2,.85,.75),mat(0x77786b));
