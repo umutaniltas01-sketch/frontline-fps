@@ -901,7 +901,7 @@ function openMapSelect(mode='single'){
  $('mapModeNote').textContent=notes[mode];
  $('mapStart').textContent=mode==='multi'?'1v1 ODA SEÇENEKLERİ ▶':mode==='br'?'YAKINDA':'MAÇA BAŞLA ▶';
  $('mapStart').disabled=mode==='br'||!selectedMapId;$('mapStart').style.opacity=$('mapStart').disabled?'.5':'1';
- $('mapFoot').textContent=mode==='br'?'Battle Royale modu ve ayrı ada haritası henüz geliştirilmedi.':'Dağlık Bölge'de köy, arabalar, motosikletler ve mini harita bulunur. Çöl Üssü sıradaki aşamada.';
+ $("mapFoot").textContent=mode==="br"?"Battle Royale modu ve ayrı ada haritası henüz geliştirilmedi.":"Dağlık Bölge’de köy, arabalar, motosikletler ve mini harita bulunur. Çöl Üssü sıradaki aşamada.";
 }
 $('single').onclick=()=>openMapSelect('single');
 $('opsMode').onclick=()=>openMapSelect('ops');
