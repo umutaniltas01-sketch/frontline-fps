@@ -228,7 +228,14 @@ function openLootCrate(g){if(!g||g.userData.opened)return;g.userData.opened=true
 const clock=new THREE.Clock(), ray=new THREE.Raycaster();
 const status=t=>$('status').textContent=t;
 function makeScene(){
- scene=new THREE.Scene();scene.background=new THREE.Color(0x87978b);scene.fog=new THREE.FogExp2(0x87978b,0.0019);
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x87978b);scene.fog=new THREE.FogExp2(0xb4b9a9,0.00175);
+  // Equirectangular sky: soft blue upper sky, warm horizon and subtle high clouds.
+  const skyCanvas=document.createElement('canvas');skyCanvas.width=1024;skyCanvas.height=512;
+  const skyCtx=skyCanvas.getContext('2d'),skyGrad=skyCtx.createLinearGradient(0,0,0,512);
+  skyGrad.addColorStop(0,'#496b83');skyGrad.addColorStop(.42,'#91a9ad');skyGrad.addColorStop(.72,'#c2c4ad');skyGrad.addColorStop(1,'#d1c6a8');
+  skyCtx.fillStyle=skyGrad;skyCtx.fillRect(0,0,1024,512);
+  for(let i=0;i<34;i++){const x=Math.random()*1024,y=65+Math.random()*170,r=18+Math.random()*42,g=skyCtx.createRadialGradient(x,y,2,x,y,r);g.addColorStop(0,'rgba(245,246,231,.16)');g.addColorStop(1,'rgba(245,246,231,0)');skyCtx.fillStyle=g;skyCtx.fillRect(x-r,y-r,r*2,r*2);}
+  const skyTexture=new THREE.CanvasTexture(skyCanvas);skyTexture.mapping=THREE.EquirectangularReflectionMapping;skyTexture.colorSpace=THREE.SRGBColorSpace;scene.background=skyTexture;
  camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,650);camera.position.set(0,1.7,7);scene.add(camera);
  renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);const mobileQuality=matchMedia('(max-width: 700px)').matches;renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,mobileQuality?1.25:1.65));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.06;renderer.info.autoReset=true;$('game').appendChild(renderer.domElement);
  scene.add(new THREE.HemisphereLight(0xdce8df,0x394335,2.15));const fillLight=new THREE.DirectionalLight(0xb8c9dc,.38);fillLight.position.set(12,8,-10);scene.add(fillLight);
@@ -236,12 +243,17 @@ function makeScene(){
  // Prosedürel arazi dokusu: düz, tek renkli zemin yerine doğal çim/toprak görünümü.
  const terrainCanvas=document.createElement('canvas');terrainCanvas.width=512;terrainCanvas.height=512;
  const terrainCtx=terrainCanvas.getContext('2d'),terrainPixels=terrainCtx.createImageData(512,512),bumpCanvas=document.createElement('canvas');bumpCanvas.width=512;bumpCanvas.height=512;const bumpCtx=bumpCanvas.getContext('2d'),bumpPixels=bumpCtx.createImageData(512,512);
- for(let i=0;i<terrainPixels.data.length;i+=4){
-  const n=(Math.random()-.5)*34,patch=Math.random();
-  terrainPixels.data[i]=Math.max(0,Math.min(255,73+n+(patch>.94?18:0)));
-  terrainPixels.data[i+1]=Math.max(0,Math.min(255,91+n+(patch>.94?13:0)));
-  terrainPixels.data[i+2]=Math.max(0,Math.min(255,57+n));
-  terrainPixels.data[i+3]=255;const shade=Math.max(0,Math.min(255,128+n*2+(patch>.94?28:0)));bumpPixels.data[i]=bumpPixels.data[i+1]=bumpPixels.data[i+2]=shade;bumpPixels.data[i+3]=255;
+ for(let y=0;y<512;y++)for(let x=0;x<512;x++){
+  const i=(y*512+x)*4;
+  const broad=Math.sin(x*.021+Math.sin(y*.017)*2.1)*.55+Math.sin(y*.027+x*.009)*.45;
+  const medium=Math.sin(x*.105+Math.cos(y*.071)*1.7)*.5+Math.cos(y*.093-x*.043)*.5;
+  const grain=(Math.random()-.5)*17,variation=broad*13+medium*7+grain;
+  const dryPatch=Math.max(0,Math.sin(x*.014+y*.019)-.55)*13;
+  terrainPixels.data[i]=Math.max(0,Math.min(255,72+variation+dryPatch));
+  terrainPixels.data[i+1]=Math.max(0,Math.min(255,88+variation*.92+dryPatch*.65));
+  terrainPixels.data[i+2]=Math.max(0,Math.min(255,54+variation*.72+dryPatch*.35));
+  terrainPixels.data[i+3]=255;
+  const shade=Math.max(0,Math.min(255,128+broad*24+medium*13+grain*1.2));bumpPixels.data[i]=bumpPixels.data[i+1]=bumpPixels.data[i+2]=shade;bumpPixels.data[i+3]=255;
  }
  terrainCtx.putImageData(terrainPixels,0,0);bumpCtx.putImageData(bumpPixels,0,0);
  const terrainTexture=new THREE.CanvasTexture(terrainCanvas),terrainBump=new THREE.CanvasTexture(bumpCanvas);for(const tex of [terrainTexture,terrainBump]){tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(18,18);tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());}terrainTexture.colorSpace=THREE.SRGBColorSpace;
