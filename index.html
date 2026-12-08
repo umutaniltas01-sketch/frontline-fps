@@ -204,7 +204,7 @@ button.secondary{background:#29392f;color:white;border:1px solid #66796c}
     linear-gradient(90deg,#080e0deF 0%,#0b1512ed 37%,#0b15129c 55%,#0a100d22 100%),
     linear-gradient(0deg,#050907d9 0%,transparent 48%),
     radial-gradient(ellipse at 77% 44%,#c2b88b55 0%,transparent 31%),
-    linear-gradient(135deg,#425448 0%,#7a806b 48%,#c0b28b 100%);
+    linear-gradient(135deg,#42544800 0%,#7a806b22 48%,#c0b28b33 100%);
 }
 #lobby:before{
  content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;
@@ -331,7 +331,7 @@ button.secondary{background:#29392f;color:white;border:1px solid #66796c}
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
-let scene,camera,renderer,menuScene,menuCamera,menuSoldier,rebuildPreviewSoldier,peer,conn,isHost=false,started=false,remote=null,remoteBody=null;
+let scene,camera,renderer,menuScene,menuCamera,menuSoldier,rebuildPreviewSoldier,mobileQualityMode=false,peer,conn,isHost=false,started=false,remote=null,remoteBody=null;
 let health=100,ammo=30,reserve=90,yaw=0,pitch=0,recoil=0,lastShot=0,isReloading=false,reloadUntil=0,isFireHeld=false,keys={},move={x:0,y:0},touchLook=null;
  let collisionBoxes=[],verticalVelocity=0,playerHeight=0,onGround=true,crouching=false,sprinting=false;
 let singlePlayer=false,bots=[],groundWeapons=[],nearbyWeapon=null,lootCrates=[],nearbyCrate=null,botKills=0,weaponParts=[],rebuildSoldier=null,firstPersonGun=null;
@@ -379,9 +379,9 @@ function makeScene(){
   for(let i=0;i<34;i++){const x=Math.random()*1024,y=65+Math.random()*170,r=18+Math.random()*42,g=skyCtx.createRadialGradient(x,y,2,x,y,r);g.addColorStop(0,'rgba(245,246,231,.16)');g.addColorStop(1,'rgba(245,246,231,0)');skyCtx.fillStyle=g;skyCtx.fillRect(x-r,y-r,r*2,r*2);}
   const skyTexture=new THREE.CanvasTexture(skyCanvas);skyTexture.mapping=THREE.EquirectangularReflectionMapping;skyTexture.colorSpace=THREE.SRGBColorSpace;scene.background=skyTexture;
  camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,650);camera.position.set(0,1.7,7);scene.add(camera);
- renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);const mobileQuality=matchMedia('(max-width: 700px)').matches;renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,mobileQuality?1.25:1.65));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.06;renderer.info.autoReset=true;$('game').appendChild(renderer.domElement);
+ mobileQualityMode=matchMedia('(max-width: 700px)').matches;const mobileQuality=mobileQualityMode;renderer=new THREE.WebGLRenderer({antialias:!mobileQuality});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,mobileQuality?1:1.5));renderer.shadowMap.enabled=!mobileQuality;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.06;renderer.info.autoReset=true;$('game').appendChild(renderer.domElement);
  scene.add(new THREE.HemisphereLight(0xdce8df,0x394335,2.15));const fillLight=new THREE.DirectionalLight(0xb8c9dc,.38);fillLight.position.set(12,8,-10);scene.add(fillLight);
- const sun=new THREE.DirectionalLight(0xffedcf,2.45);sun.position.set(-8,16,9);sun.castShadow=true;sun.shadow.mapSize.set(mobileQuality?1024:2048,mobileQuality?1024:2048);sun.shadow.camera.left=-220;sun.shadow.camera.right=220;sun.shadow.camera.top=220;sun.shadow.camera.bottom=-220;sun.shadow.bias=-0.00015;scene.add(sun);
+ const sun=new THREE.DirectionalLight(0xffedcf,2.45);sun.position.set(-8,16,9);sun.castShadow=true;sun.shadow.mapSize.set(mobileQuality?512:1024,mobileQuality?512:1024);sun.shadow.camera.left=-220;sun.shadow.camera.right=220;sun.shadow.camera.top=220;sun.shadow.camera.bottom=-220;sun.shadow.bias=-0.00015;scene.add(sun);
  // Prosedürel arazi dokusu: düz, tek renkli zemin yerine doğal çim/toprak görünümü.
  const terrainCanvas=document.createElement('canvas');terrainCanvas.width=512;terrainCanvas.height=512;
  const terrainCtx=terrainCanvas.getContext('2d'),terrainPixels=terrainCtx.createImageData(512,512),bumpCanvas=document.createElement('canvas');bumpCanvas.width=512;bumpCanvas.height=512;const bumpCtx=bumpCanvas.getContext('2d'),bumpPixels=bumpCtx.createImageData(512,512);
@@ -400,13 +400,13 @@ function makeScene(){
  terrainCtx.putImageData(terrainPixels,0,0);bumpCtx.putImageData(bumpPixels,0,0);
  const terrainTexture=new THREE.CanvasTexture(terrainCanvas),terrainBump=new THREE.CanvasTexture(bumpCanvas);for(const tex of [terrainTexture,terrainBump]){tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(18,18);tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());}terrainTexture.colorSpace=THREE.SRGBColorSpace;
  terrainTexture.colorSpace=THREE.SRGBColorSpace;
- const ground=new THREE.Mesh(new THREE.PlaneGeometry(420,420),new THREE.MeshStandardMaterial({color:0xffffff,map:terrainTexture,bumpMap:terrainBump,bumpScale:.075,roughness:.96,metalness:0}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(420,420),new THREE.MeshStandardMaterial({color:0xffffff,map:terrainTexture,bumpMap:mobileQuality?null:terrainBump,bumpScale:.075,roughness:.96,metalness:0}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
  // Görsel geliştirme: test ızgarası kaldırıldı; doğal kaya kümeleri eklendi.
- for(let i=0;i<115;i++){
+ for(let i=0;i<(mobileQuality?48:115);i++){
   const x=(Math.random()-.5)*390,z=(Math.random()-.5)*390;
   if(Math.abs(x)<13&&Math.abs(z)<15)continue;
   const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.35+Math.random()*.8,0),new THREE.MeshStandardMaterial({color:[0x55594e,0x68685b,0x777363][i%3],roughness:1}));
-  rock.position.set(x,.18+Math.random()*.2,z);rock.scale.y=.45+Math.random()*.5;rock.rotation.set(Math.random(),Math.random()*6,Math.random());rock.castShadow=true;rock.receiveShadow=true;scene.add(rock);
+  rock.position.set(x,.18+Math.random()*.2,z);rock.scale.y=.45+Math.random()*.5;rock.rotation.set(Math.random(),Math.random()*6,Math.random());rock.castShadow=!mobileQuality;rock.receiveShadow=!mobileQuality;scene.add(rock);
  }
  const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.9});
  function box(x,y,z,sx,sy,sz,c){let m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);if(sy>1)collisionBoxes.push({x,z,hx:sx/2,hz:sz/2});return m}
@@ -570,14 +570,14 @@ function makeScene(){
  menuScene=new THREE.Scene();menuScene.background=new THREE.Color(0x657568);menuScene.fog=new THREE.Fog(0x657568,15,32);
  menuCamera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,80);menuCamera.position.set(0,1.55,7.2);menuCamera.lookAt(0,1.03,0);
  menuScene.add(new THREE.HemisphereLight(0xe5eddf,0x293329,2.1));
- const menuKey=new THREE.DirectionalLight(0xffe3b4,3.1);menuKey.position.set(-3,7,5);menuKey.castShadow=true;menuKey.shadow.mapSize.set(1024,1024);menuScene.add(menuKey);
+ const menuKey=new THREE.DirectionalLight(0xffe3b4,3.1);menuKey.position.set(-3,7,5);menuKey.castShadow=false;menuScene.add(menuKey);
  const menuRim=new THREE.DirectionalLight(0x9eb8c9,1.7);menuRim.position.set(5,4,-4);menuScene.add(menuRim);
- const menuFloor=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshStandardMaterial({color:0x354438,roughness:1}));menuFloor.rotation.x=-Math.PI/2;menuFloor.position.y=-.08;menuFloor.receiveShadow=true;menuScene.add(menuFloor);
- const stage=new THREE.Mesh(new THREE.CylinderGeometry(1.12,1.28,.16,40),new THREE.MeshStandardMaterial({color:0x4b5547,metalness:.28,roughness:.72}));stage.position.set(2.15,.02,0);stage.receiveShadow=true;stage.castShadow=true;menuScene.add(stage);
+ const menuFloor=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshStandardMaterial({color:0x354438,roughness:1}));menuFloor.rotation.x=-Math.PI/2;menuFloor.position.y=-.08;menuFloor.receiveShadow=false;menuScene.add(menuFloor);
+ const stage=new THREE.Mesh(new THREE.CylinderGeometry(1.12,1.28,.16,40),new THREE.MeshStandardMaterial({color:0x4b5547,metalness:.28,roughness:.72}));stage.position.set(2.15,.02,0);stage.receiveShadow=false;stage.castShadow=false;menuScene.add(stage);
  const stageRing=new THREE.Mesh(new THREE.TorusGeometry(1.12,.025,8,48),new THREE.MeshStandardMaterial({color:0xb2bd8b,metalness:.35,roughness:.4}));stageRing.rotation.x=Math.PI/2;stageRing.position.set(2.15,.11,0);menuScene.add(stageRing);
  rebuildPreviewSoldier=()=>createSoldier(0x596847,true,characterGender);
  menuSoldier=rebuildPreviewSoldier();menuSoldier.position.set(2.15,.12,0);menuSoldier.rotation.y=.16;menuSoldier.scale.setScalar(1.12);menuSoldier.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});menuScene.add(menuSoldier);
- function renderLobbyPreview(){if(started||!renderer||!menuScene)return;requestAnimationFrame(renderLobbyPreview);const t=performance.now()*.001;if(menuSoldier){menuSoldier.rotation.y=.16+Math.sin(t*.38)*.09;menuSoldier.position.y=.12+Math.sin(t*1.25)*.018;}renderer.render(menuScene,menuCamera);}
+ let lastLobbyFrame=0;function renderLobbyPreview(now=0){if(started||!renderer||!menuScene)return;requestAnimationFrame(renderLobbyPreview);if(now-lastLobbyFrame<(mobileQualityMode?55:33))return;lastLobbyFrame=now;const t=now*.001;if(menuSoldier){menuSoldier.rotation.y=.16+Math.sin(t*.38)*.09;menuSoldier.position.y=.12+Math.sin(t*1.25)*.018;}renderer.render(menuScene,menuCamera);}
  renderLobbyPreview();
  // Sandıklar kaldırıldı; haritada alınabilir silahlar var.
  createGroundWeapon('smg',-12,-10);createGroundWeapon('sniper',18,-24);createGroundWeapon('rifle',-28,22);createGroundWeapon('smg',34,31);
