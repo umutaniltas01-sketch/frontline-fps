@@ -620,6 +620,45 @@ function makeScene(){
   const roof=new THREE.Mesh(new THREE.ConeGeometry(6.2,2.2,4),mat(0x51483a));roof.position.set(x,5.1,z);roof.rotation.y=Math.PI/4;scene.add(roof);
   const door=new THREE.Mesh(new THREE.BoxGeometry(1.1,2,.12),mat(0x382b20));door.position.set(x,1,z+d/2+.08);scene.add(door);
  }
+
+ // KÖY GÖRSEL DETAYLARI: pencereler, saçaklar, fıçılar ve sokak lambaları.
+ const windowGlass=new THREE.MeshStandardMaterial({color:0x263d43,metalness:.18,roughness:.3,emissive:0x18231e,emissiveIntensity:.22});
+ const windowFrame=mat(0x493d2c),woodTrim=mat(0x5a4934),lampMetal=mat(0x303a34);
+ for(let i=0;i<7;i++){
+  const x=48+(i%3)*10,z=42+Math.floor(i/3)*11,w=8+(i%2)*2;
+  for(const side of [-1,1]){
+   const win=new THREE.Mesh(new THREE.BoxGeometry(1.15,1.05,.12),windowGlass);
+   win.position.set(x+side*w*.27,2.45,z+3.57);scene.add(win);
+   const sill=new THREE.Mesh(new THREE.BoxGeometry(1.42,.12,.2),woodTrim);sill.position.set(x+side*w*.27,1.88,z+3.62);scene.add(sill);
+   const cross=new THREE.Mesh(new THREE.BoxGeometry(.07,1.08,.15),windowFrame);cross.position.set(x+side*w*.27,2.45,z+3.66);scene.add(cross);
+  }
+  const lintel=new THREE.Mesh(new THREE.BoxGeometry(w+.45,.16,.22),woodTrim);lintel.position.set(x,4.05,z+3.63);scene.add(lintel);
+ }
+ // Köy meydanında fıçılar ve kum torbaları: tekil dekor yerine instanced çizim.
+ const barrelGeo=new THREE.CylinderGeometry(.38,.42,1.05,10),barrelMat=new THREE.MeshStandardMaterial({color:0x65513a,roughness:.86});
+ const barrelCount=12,barrels=new THREE.InstancedMesh(barrelGeo,barrelMat,barrelCount),decoDummy=new THREE.Object3D();
+ for(let i=0;i<barrelCount;i++){
+  const x=36+(i%4)*12,z=34+Math.floor(i/4)*31;
+  decoDummy.position.set(x,terrainHeight(x,z)+.53,z);decoDummy.rotation.y=(i%3)*.7;decoDummy.scale.set(1,1,1);decoDummy.updateMatrix();barrels.setMatrixAt(i,decoDummy.matrix);
+ }
+ barrels.instanceMatrix.needsUpdate=true;barrels.castShadow=!mobileQuality;scene.add(barrels);
+ // Sokak aydınlatmaları, emissive başlıklarla gece hissi veren görsel odaklar.
+ for(const [x,z] of [[34,37],[82,39],[35,76],[83,75]]){
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.075,.11,4.7,7),lampMetal);
+  pole.position.set(x,terrainHeight(x,z)+2.35,z);scene.add(pole);
+  const arm=new THREE.Mesh(new THREE.BoxGeometry(.85,.09,.12),lampMetal);arm.position.set(x+.32,terrainHeight(x,z)+4.55,z);scene.add(arm);
+  const bulb=new THREE.Mesh(new THREE.SphereGeometry(.16,8,6),new THREE.MeshStandardMaterial({color:0xffd99a,emissive:0xffb85c,emissiveIntensity:.8,roughness:.35}));
+  bulb.position.set(x+.68,terrainHeight(x,z)+4.48,z);scene.add(bulb);
+ }
+ // Köy çevresinde kısa ahşap çitler.
+ const fenceMat=mat(0x554631);
+ for(const [x,z,rot] of [[31,53,0],[88,53,0],[58,31,Math.PI/2],[58,78,Math.PI/2]]){
+  const rail1=new THREE.Mesh(new THREE.BoxGeometry(12,.13,.13),fenceMat);
+  rail1.position.set(x,terrainHeight(x,z)+.72,z);rail1.rotation.y=rot;scene.add(rail1);
+  const rail2=rail1.clone();rail2.position.y+=.48;scene.add(rail2);
+  for(let p=-5;p<=5;p+=2.5){const post=new THREE.Mesh(new THREE.BoxGeometry(.16,1.45,.16),fenceMat);post.position.set(x+Math.cos(rot)*p,terrainHeight(x+Math.cos(rot)*p,z+Math.sin(rot)*p)+.72,z+Math.sin(rot)*p);scene.add(post);}
+ }
+
  // Sürülebilir arazi aracı ve motosikletler (tek oyunculu prototip).
  function makeVehicle(type,x,z,color){
   const g=new THREE.Group(),bodyMat=mat(color),darkMat=mat(0x171d1a),glass= new THREE.MeshStandardMaterial({color:0x263d43,metalness:.2,roughness:.25});
