@@ -987,7 +987,7 @@ function makeScene(){
   const canvas=document.createElement('canvas');canvas.width=256;canvas.height=64;
   const ctx=canvas.getContext('2d'),texture=new THREE.CanvasTexture(canvas);
   const material=new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false});
-  const sprite=new THREE.Sprite(material);sprite.scale.set(1.35,.34,1);sprite.position.set(0,2.05,0);sprite.renderOrder=20;
+  const sprite=new THREE.Sprite(material);sprite.scale.set(.95,.24,1);sprite.position.set(0,.29,0);sprite.renderOrder=20;
   bot.add(sprite);bot.userData.healthCanvas=canvas;bot.userData.healthContext=ctx;bot.userData.healthTexture=texture;bot.userData.healthSprite=sprite;
   refreshBotHealthBar(bot);
  }
