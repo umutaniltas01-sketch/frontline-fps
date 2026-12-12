@@ -12,6 +12,8 @@ body:not(.in-game):before{content:"";position:fixed;inset:0;z-index:2;pointer-ev
 #rotateNotice .rotate-icon{font-size:58px;display:block;margin-bottom:16px;animation:tilt 1.8s ease-in-out infinite}
 #rotateNotice strong{display:block;font-size:20px;letter-spacing:2px}
 #rotateNotice p{color:#c2d0c0;font-size:13px}
+#rotateStart{margin-top:12px;padding:14px 22px;border:1px solid #f2d8a0;border-radius:10px;background:#b88737;color:#fff;font-size:15px;font-weight:900;letter-spacing:1px;touch-action:manipulation}
+#rotateNotice .rotate-help{display:block;margin:14px auto 0;max-width:280px;color:#b8c7ba;font-size:11px;line-height:1.5}
 @keyframes tilt{0%,100%{transform:rotate(0)}50%{transform:rotate(90deg)}}
 @media (orientation:portrait) and (max-width:900px){#rotateNotice{display:flex}#lobby,#hud,#controls{display:none!important}}
 
@@ -543,7 +545,7 @@ button.secondary{background:#29392f;color:white;border:1px solid #66796c}
 </head>
 <body>
 <div id="game"></div><div id="damageFlash"></div>
-<div id="rotateNotice"><div class="rotate-card"><span class="rotate-icon">📱</span><strong>TELEFONU YATAY ÇEVİR</strong><p>SHADOW STRIKE, PUBG tarzı yatay ekranda oynanır.</p></div></div>
+<div id="rotateNotice"><div class="rotate-card"><span class="rotate-icon">📱</span><strong>YATAY MODU AÇ</strong><p>Devam etmek için aşağıya dokun. Tarayıcı izin verirse ekran yatay ve tam ekran olacak.</p><button id="rotateStart" type="button">YATAY MODU AÇ</button><small class="rotate-help">Açılmazsa telefonun hızlı ayarlarından Otomatik döndürmeyi aç.</small></div></div>
 
 <div id="lobby" class="panel">
  <header class="ss-header">
@@ -1087,6 +1089,7 @@ function requestLandscapeMode(){
  const root=document.documentElement;
  if(!document.fullscreenElement&&root.requestFullscreen){root.requestFullscreen().then(lock).catch(lock);}else{lock();}
 }
+document.getElementById('rotateStart').addEventListener('click',()=>{requestLandscapeMode();});
 function startGame(){
  if(started)return;
  requestLandscapeMode();
