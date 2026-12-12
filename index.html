@@ -1340,17 +1340,29 @@ document.querySelectorAll('.map-mode').forEach(b=>b.onclick=()=>openMapSelect(b.
 $('mapBack').onclick=()=>{$('mapSelect').style.display='none';$('lobby').style.display='flex';};
 $('mapPickerOpen').onclick=()=>openMapSelect(selectedGameMode||'single');
 $('mapStart').onclick=()=>{
- if(!selectedMapId)return;
- $('mapSelect').style.display='none';$('lobby').style.display='flex';
- const picked=mapCatalog[selectedGameMode].find(m=>m.id===selectedMapId);
- $('lobbyMapName').textContent=picked?picked.name:'HARİTA SEÇİLMEDİ';
- status((picked?picked.name:'Harita')+' seçildi. Ana menüden OYNA tuşuna bas.');
+ try{
+  if(!selectedMapId){status('Önce oynanabilir bir harita seç.');return;}
+  $('mapSelect').style.display='none';$('lobby').style.display='flex';
+  const picked=mapCatalog[selectedGameMode].find(m=>m.id===selectedMapId);
+  $('lobbyMapName').textContent=picked?picked.name:'HARİTA SEÇİLMEDİ';
+  status((picked?picked.name:'Harita')+' seçildi. Şimdi SAVAŞA GİR tuşuna bas.');
+ }catch(error){status('Harita seçimi hatası: '+error.message);console.error(error);}
 };
 $('playNow').onclick=()=>{
- if(selectedGameMode==='br'){ $('lobby').style.display='none';startBattleRoyale();return; }
- if(selectedGameMode==='multi'){status('Çok oyunculu için ODA OLUŞTUR veya ODAYA KATIL düğmesini kullan.');return;}
- $('lobby').style.display='none';startSinglePlayer();
- if(selectedGameMode==='ops'){$('hint').textContent='OPERASYON • 10 BOT • Görevleri tamamla, silahları topla.';status('Operasyon başladı: görevlerini tamamla!');}
+ try{
+  if(selectedGameMode==='br'){ $('lobby').style.display='none';startBattleRoyale();return; }
+  if(selectedGameMode==='multi'){status('Çok oyunculu için ODA OLUŞTUR veya ODAYA KATIL düğmesini kullan.');return;}
+  if(!scene||!camera||!renderer)throw new Error('3D oyun sahnesi hazır değil. Sayfayı yenile.');
+  started=false;singlePlayer=true;
+  $('lobby').style.display='none';startSinglePlayer();
+  if(selectedGameMode==='ops'){$('hint').textContent='OPERASYON • 10 BOT • Görevleri tamamla, silahları topla.';status('Operasyon başladı: görevlerini tamamla!');}
+ }catch(error){
+  started=false;
+  $('lobby').style.display='flex';
+  const message='Maç açılamadı: '+(error&&error.message?error.message:'Bilinmeyen hata');
+  status(message);console.error('SHADOW STRIKE start error:',error);
+  const box=$('status');if(box){box.style.display='block';box.style.position='fixed';box.style.zIndex='99999';box.style.left='8px';box.style.right='8px';box.style.bottom='8px';box.style.padding='12px';box.style.background='#260b10';box.style.color='#fff';box.style.border='1px solid #ff334f';}
+ }
 };
 
 $('settingsOpen').onclick=()=>$('settingsPanel').style.display='flex';
