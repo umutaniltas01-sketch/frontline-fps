@@ -1101,22 +1101,23 @@ function makeScene(){
   };
   try{
    showModelMessage('3D asker modeli yükleniyor…');
-   let GLTFLoader,clone,lastModuleError;
+   let GLTFLoader,clone,MeshoptDecoder,lastModuleError;
    const moduleSources=[
-    ['https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js','https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js'],
-    ['https://unpkg.com/three@0.160.0/examples/jsm/loaders/GLTFLoader.js','https://unpkg.com/three@0.160.0/examples/jsm/utils/SkeletonUtils.js'],
-    ['https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js','https://esm.sh/three@0.160.0/examples/jsm/utils/SkeletonUtils.js']
+    ['https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js','https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js','https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/meshopt_decoder.module.js'],
+    ['https://unpkg.com/three@0.160.0/examples/jsm/loaders/GLTFLoader.js','https://unpkg.com/three@0.160.0/examples/jsm/utils/SkeletonUtils.js','https://unpkg.com/three@0.160.0/examples/jsm/libs/meshopt_decoder.module.js'],
+    ['https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js','https://esm.sh/three@0.160.0/examples/jsm/utils/SkeletonUtils.js','https://esm.sh/three@0.160.0/examples/jsm/libs/meshopt_decoder.module.js']
    ];
    for(const pair of moduleSources){
     try{
-     const mods=await Promise.all([import(pair[0]),import(pair[1])]);
-     GLTFLoader=mods[0].GLTFLoader;clone=mods[1].clone;
-     if(GLTFLoader&&clone)break;
+     const mods=await Promise.all([import(pair[0]),import(pair[1]),import(pair[2])]);
+     GLTFLoader=mods[0].GLTFLoader;clone=mods[1].clone;MeshoptDecoder=mods[2].MeshoptDecoder;
+     if(GLTFLoader&&clone&&MeshoptDecoder)break;
     }catch(e){lastModuleError=e;}
    }
-   if(!GLTFLoader||!clone)throw new Error('3D yükleyici indirilemedi: '+(lastModuleError?.message||'CDN bağlantısı'));
+   if(!GLTFLoader||!clone||!MeshoptDecoder)throw new Error('3D/meshopt yükleyicisi indirilemedi: '+(lastModuleError?.message||'CDN bağlantısı'));
    soldierSkeletonClone=clone;
    const loader=new GLTFLoader();loader.setCrossOrigin('anonymous');
+   loader.setMeshoptDecoder(MeshoptDecoder);
    const modelUrls=[
     'https://raw.githubusercontent.com/umutaniltas01-sketch/frontline-fps/main/Military_Male_03.glb',
     'https://cdn.jsdelivr.net/gh/umutaniltas01-sketch/frontline-fps@main/Military_Male_03.glb'
