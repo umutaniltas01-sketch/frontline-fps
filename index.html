@@ -653,6 +653,9 @@ function refreshBotHealthBar(bot){
  if(bot.userData.healthTexture)bot.userData.healthTexture.needsUpdate=true;
 }
 
+// Eski sürüm kodlarıyla geriye dönük uyumluluk.
+function updateBotHealthBar(bot){return refreshBotHealthBar(bot);}
+
 let health=100,ammo=30,reserve=90,yaw=0,pitch=0,recoil=0,lastShot=0,isReloading=false,reloadUntil=0,isFireHeld=false,keys={},move={x:0,y:0},touchLook=null;
  let collisionBoxes=[],verticalVelocity=0,playerHeight=0,onGround=true,crouching=false,sprinting=false,inVehicle=null,vehicles=[],micStream=null,voiceCall=null,voiceEnabled=false;
 let battleRoyaleDrop=null;
