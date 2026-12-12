@@ -558,6 +558,53 @@ function makeScene(){
   const peak=new THREE.Mesh(new THREE.ConeGeometry(rad,h,5),farMountainMat);
   peak.position.set(x,terrainHeight(x,z)+h*.48,z);peak.rotation.y=a*.7;peak.receiveShadow=!mobileQuality;scene.add(peak);
  }
+ // TOPLU GÖRSEL KALİTE PAKETİ: instanced ağaçlar, bulutlar ve yol çizgileri.
+ // Ağaçlar iki toplu mesh ile çizilir; mobil cihazda nesne yükünü düşük tutar.
+ const treeCount=mobileQuality?68:132,treeDummy=new THREE.Object3D();
+ const trunkGeo=new THREE.CylinderGeometry(.16,.24,2.1,6);
+ const crownGeo=new THREE.ConeGeometry(1.25,3.7,7);
+ const trunkMat=new THREE.MeshStandardMaterial({color:0x514332,roughness:1});
+ const crownMat=new THREE.MeshStandardMaterial({color:0x344d35,roughness:1});
+ const trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,treeCount);
+ const crowns=new THREE.InstancedMesh(crownGeo,crownMat,treeCount);
+ let treePlaced=0,treeTries=0;
+ while(treePlaced<treeCount&&treeTries<treeCount*8){
+  treeTries++;
+  const x=(Math.random()-.5)*370,z=(Math.random()-.5)*370;
+  if(Math.abs(x)<19||Math.abs(z)<19||Math.hypot(x-55,z-48)<43)continue;
+  if(Math.hypot(x,z)<31)continue;
+  const y=terrainHeight(x,z),h=.82+Math.random()*.65,w=.8+Math.random()*.65;
+  treeDummy.position.set(x,y+1.05*h,z);treeDummy.rotation.set(0,Math.random()*6.28,0);treeDummy.scale.set(w,h,w);treeDummy.updateMatrix();trunks.setMatrixAt(treePlaced,treeDummy.matrix);
+  treeDummy.position.set(x,y+3.55*h,z);treeDummy.scale.set(w,h,w);treeDummy.updateMatrix();crowns.setMatrixAt(treePlaced,treeDummy.matrix);
+  treePlaced++;
+ }
+ trunks.count=treePlaced;crowns.count=treePlaced;
+ trunks.instanceMatrix.needsUpdate=true;crowns.instanceMatrix.needsUpdate=true;
+ trunks.castShadow=!mobileQuality;crowns.castShadow=!mobileQuality;
+ scene.add(trunks,crowns);
+ // Yüksek irtifada yumuşak bulut kümeleri; tek instanced mesh ile hafif atmosfer.
+ const cloudGeo=new THREE.SphereGeometry(1,7,5);
+ const cloudMat=new THREE.MeshBasicMaterial({color:0xe4e8df,transparent:true,opacity:.19,depthWrite:false});
+ const cloudCount=mobileQuality?30:54,clouds=new THREE.InstancedMesh(cloudGeo,cloudMat,cloudCount);
+ for(let i=0;i<cloudCount;i++){
+  const cluster=Math.floor(i/6),part=i%6,angle=part/6*Math.PI*2;
+  const cx=Math.cos(cluster/Math.ceil(cloudCount/6)*Math.PI*2)*145,cz=Math.sin(cluster/Math.ceil(cloudCount/6)*Math.PI*2)*145;
+  treeDummy.position.set(cx+Math.cos(angle)*(5+part%3),48+(cluster%3)*5,cz+Math.sin(angle)*5);
+  treeDummy.rotation.set(0,0,0);treeDummy.scale.set(5+(part%3)*1.8,1.1,3.2+(part%2)*1.4);treeDummy.updateMatrix();clouds.setMatrixAt(i,treeDummy.matrix);
+ }
+ clouds.instanceMatrix.needsUpdate=true;scene.add(clouds);
+ // Asfalt yollara kesik yol işaretleri eklenir.
+ const dashMat=new THREE.MeshBasicMaterial({color:0xc4b98c,transparent:true,opacity:.62});
+ const dashGeo=new THREE.PlaneGeometry(2.4,.16);
+ const dashCount=mobileQuality?36:52,dashes=new THREE.InstancedMesh(dashGeo,dashMat,dashCount);
+ for(let i=0;i<dashCount;i++){
+  const horizontal=i<dashCount/2,idx=i%(dashCount/2),v=-198+idx*12;
+  treeDummy.position.set(horizontal?v:.035,horizontal?.035:v);
+  treeDummy.position.set(horizontal?v:.035,horizontal?.035:v);
+  treeDummy.position.y=.045;treeDummy.rotation.set(-Math.PI/2,0,horizontal?0:Math.PI/2);
+  treeDummy.scale.set(1,1,1);treeDummy.updateMatrix();dashes.setMatrixAt(i,treeDummy.matrix);
+ }
+ dashes.instanceMatrix.needsUpdate=true;scene.add(dashes);
  for(let i=0;i<12;i++){
   const x=-78+i*14,z=(i%2?13:-13);
   const barrier=new THREE.Mesh(new THREE.BoxGeometry(3.2,.85,.75),mat(0x77786b));
