@@ -965,6 +965,25 @@ function makeScene(){
  const muzzle=new THREE.Mesh(new THREE.CylinderGeometry(.067,.067,.12,12),metal);muzzle.rotation.x=Math.PI/2;muzzle.position.set(0,.035,-1.38);gun.add(muzzle);
  weaponParts=[body,barrel,stock,handguard,magazine,sightBase,sight,muzzle];applyWeaponSkin();applyWeaponModel();
 
+ // Botların başının üzerinde görünen canlılık çubuğu.
+ function createBotHealthBar(bot){
+  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=64;
+  const ctx=canvas.getContext('2d'),texture=new THREE.CanvasTexture(canvas);
+  const material=new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false});
+  const sprite=new THREE.Sprite(material);sprite.scale.set(1.35,.34,1);sprite.position.set(0,2.35,0);sprite.renderOrder=20;
+  bot.add(sprite);bot.userData.healthCanvas=canvas;bot.userData.healthContext=ctx;bot.userData.healthTexture=texture;bot.userData.healthSprite=sprite;
+  updateBotHealthBar(bot);
+ }
+ function updateBotHealthBar(bot){
+  const ctx=bot.userData.healthContext,canvas=bot.userData.healthCanvas;if(!ctx||!canvas)return;
+  const hp=Math.max(0,bot.userData.hp||0),ratio=Math.max(0,Math.min(1,hp/250));
+  ctx.clearRect(0,0,256,64);ctx.fillStyle='rgba(5,10,15,.88)';ctx.fillRect(3,3,250,58);
+  ctx.strokeStyle='#e8edf2';ctx.lineWidth=3;ctx.strokeRect(3,3,250,58);
+  ctx.fillStyle='#29343b';ctx.fillRect(12,12,232,22);
+  ctx.fillStyle=ratio>.5?'#45d66b':ratio>.25?'#f0c34d':'#ed5148';ctx.fillRect(12,12,232*ratio,22);
+  ctx.fillStyle='#fff';ctx.font='bold 20px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(Math.ceil(hp)+' / 250',128,47);
+  bot.userData.healthTexture.needsUpdate=true;
+ }
  // PUBG esintili, detaylı düşük poligon asker modeli.
  function createSoldier(teamColor=0x9fcdf4,withRifle=true,gender='male'){
   const soldier=new THREE.Group(),cloth=new THREE.MeshStandardMaterial({color:teamColor,roughness:.82});
@@ -1077,8 +1096,8 @@ function makeScene(){
   const bot=createSoldier(palette,true,i%2?'female':'male');
   const spawnPoints=[[-35,0,-35],[35,0,-35],[-35,0,35],[35,0,35],[-48,0,0],[48,0,0],[-15,0,-48],[15,0,48],[0,0,-30],[0,0,30]];
   bot.position.set(spawnPoints[i][0],0,spawnPoints[i][2]);
-  bot.userData={hp:100,alive:true,team:i%2,phase:Math.random()*6.28,shotCooldown:1+Math.random()*2};
-  bot.visible=false;scene.add(bot);bots.push(bot);
+  bot.userData={hp:250,alive:true,team:i%2,phase:Math.random()*6.28,shotCooldown:1+Math.random()*2};
+  createBotHealthBar(bot);bot.visible=false;scene.add(bot);bots.push(bot);
  }
  window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(menuCamera&&menuRenderer){const box=$('soldierPreview');const w=Math.max(1,box.clientWidth),h=Math.max(1,box.clientHeight);menuRenderer.setSize(w,h,false);menuCamera.aspect=w/h;menuCamera.updateProjectionMatrix();}renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5))});
 }
@@ -1128,7 +1147,7 @@ function startBattleRoyale(){
  camera.position.set(-4,terrainHeight(-4,8)+56,8);playerHeight=54;verticalVelocity=-4.6;onGround=false;
  groundWeapons.forEach(g=>{g.userData.taken=false;g.visible=true;});lootCrates.forEach(g=>{g.userData.opened=false;g.visible=true;});
  const spawnPoints=[[-35,0,-35],[35,0,-35],[-35,0,35],[35,0,35],[-48,0,0],[48,0,0],[-15,0,-48],[15,0,48],[0,0,-30],[0,0,30]];
- bots.forEach((b,i)=>{b.userData.hp=100;b.userData.alive=true;b.userData.team=1;b.userData.shotCooldown=2+Math.random()*3;b.visible=true;b.position.set(spawnPoints[i][0],0,spawnPoints[i][2]);});
+ bots.forEach((b,i)=>{b.userData.hp=250;b.userData.alive=true;b.userData.team=1;b.userData.shotCooldown=2+Math.random()*3;updateBotHealthBar(b);b.visible=true;b.position.set(spawnPoints[i][0],0,spawnPoints[i][2]);});
  $('health').textContent='CAN: 100';$('ammo').textContent=ammo+' / '+reserve;$('missionHud').style.display='none';
  createBattleRoyaleDrop();startGame();
  $('hint').textContent='BATTLE ROYALE • UÇAKTAN ATLADIN • PARAŞÜT AÇIK';
@@ -1139,7 +1158,7 @@ function startSinglePlayer(){
  groundWeapons.forEach(g=>{g.userData.taken=false;g.visible=true;});lootCrates.forEach(g=>{g.userData.opened=false;g.visible=true;});nearbyCrate=null;$('openCrate').style.display='none';updateMission();
  $('health').textContent='CAN: 100';$('ammo').textContent=ammo+' / '+reserve;
  const spawnPoints=[[-35,0,-35],[35,0,-35],[-35,0,35],[35,0,35],[-48,0,0],[48,0,0],[-15,0,-48],[15,0,48],[0,0,-30],[0,0,30]];
- bots.forEach((b,i)=>{b.userData.hp=100;b.userData.alive=true;b.userData.team=i%2;b.userData.shotCooldown=1+Math.random()*2;b.visible=true;b.position.set(spawnPoints[i][0],0,spawnPoints[i][2]);});
+ bots.forEach((b,i)=>{b.userData.hp=250;b.userData.alive=true;b.userData.team=i%2;b.userData.shotCooldown=1+Math.random()*2;updateBotHealthBar(b);b.visible=true;b.position.set(spawnPoints[i][0],0,spawnPoints[i][2]);});
  startGame();status('Eğitim başladı: 10 bot ve yerde silahlar seni bekliyor!');
 }
 function hostRoom(){
@@ -1183,7 +1202,7 @@ function shoot(){
   const hits=ray.intersectObjects(targets,true);
   if(hits.length&&hits[0].distance<55){
    let target=hits[0].object;while(target.parent&&!target.userData.hp)target=target.parent;
-   if(target.userData.hp){target.userData.hp-=weaponData[currentWeapon].damage;hit=true;showHitFeedback();if(target.userData.hp<=0){target.userData.alive=false;target.visible=false;botKills++;coins+=40;addXP(25);saveProgress();updateMission();if(botKills===5){coins+=200;addXP(100);saveProgress();status('GÖREV TAMAMLANDI! +200 oyun parası ve +100 XP');renderCollection();}else{const left=bots.filter(b=>b.userData.alive).length;status('Bot etkisiz hale getirildi • Kalan: '+left);}}}
+   if(target.userData.hp){target.userData.hp=Math.max(0,target.userData.hp-weaponData[currentWeapon].damage);updateBotHealthBar(target);hit=true;showHitFeedback();if(target.userData.hp<=0){target.userData.alive=false;target.visible=false;botKills++;coins+=40;addXP(25);saveProgress();updateMission();if(botKills===5){coins+=200;addXP(100);saveProgress();status('GÖREV TAMAMLANDI! +200 oyun parası ve +100 XP');renderCollection();}else{const left=bots.filter(b=>b.userData.alive).length;status('Bot etkisiz hale getirildi • Kalan: '+left);}}}
   }
  }else{
   if(remoteBody&&remoteBody.visible){const hits=ray.intersectObject(remoteBody,true);hit=hits.length>0&&hits[0].distance<45;if(hit)showHitFeedback()}
