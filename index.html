@@ -961,9 +961,9 @@ function makeScene(){
  weaponParts=[body,barrel,stock,handguard,magazine,sightBase,sight,muzzle];applyWeaponSkin();applyWeaponModel();
 
  // PUBG esintili, detaylı düşük poligon asker modeli.
- function createSoldier(teamColor=0x596847,withRifle=true,gender='male'){
-  const soldier=new THREE.Group(),cloth=new THREE.MeshStandardMaterial({color:teamColor,roughness:1});
-  const darkCloth=mat(0x30392f),armor=mat(0x343d38),edge=mat(0x69705d),skin=mat(0xb58f70),black=mat(0x171d1a);
+ function createSoldier(teamColor=0x9fcdf4,withRifle=true,gender='male'){
+  const soldier=new THREE.Group(),cloth=new THREE.MeshStandardMaterial({color:teamColor,roughness:.82});
+  const darkCloth=mat(0x17304f),armor=mat(0x2468a8),edge=mat(0xe6f3ff),skin=mat(0xb58f70),black=mat(0x101b2b),hair=mat(0x0756c9);
   function part(geo,material,x,y,z,rx=0,ry=0,rz=0){const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;soldier.add(m);return m;}
   part(new THREE.BoxGeometry(.48,.66,.23),darkCloth,0,1.12,-.31);
   part(new THREE.BoxGeometry(.38,.18,.25),edge,0,1.43,-.31);
@@ -984,7 +984,8 @@ function makeScene(){
   }
   part(new THREE.CylinderGeometry(.105,.12,.16,8),skin,0,1.62,0);
   part(new THREE.SphereGeometry(.205,10,9),skin,0,1.82,.035);
-  part(new THREE.SphereGeometry(.207,10,8,0,Math.PI*2,0,Math.PI*.53),darkCloth,0,1.91,.015);
+  part(new THREE.SphereGeometry(.207,10,8,0,Math.PI*2,0,Math.PI*.53),hair,0,1.91,.015);
+  for(let k=0;k<7;k++){const a=(k/6-.5)*1.8;part(new THREE.ConeGeometry(.075,.28,5),hair,Math.sin(a)*.16,2.02+Math.cos(a)*.025,-.035+Math.cos(a)*.06,-.35,0,a*.5);}
   part(new THREE.BoxGeometry(.34,.12,.29),edge,0,1.96,.025);
   for(const eyeX of [-.075,.075]){part(new THREE.SphereGeometry(.022,8,6),black,eyeX,1.84,.224);part(new THREE.BoxGeometry(.065,.018,.025),darkCloth,eyeX,1.89,.22);}
   part(new THREE.ConeGeometry(.035,.09,6),skin,0,1.79,.245,Math.PI,0,0);
@@ -1046,8 +1047,8 @@ function makeScene(){
  }
 
  // Uzak oyuncu için detaylı taktik asker.
- rebuildSoldier=(gender)=>createSoldier(0x596847,true,gender);
- const avatar=createSoldier(0x596847,true,characterGender);avatar.visible=false;scene.add(avatar);remoteBody=avatar;
+ rebuildSoldier=(gender)=>createSoldier(0x9fcdf4,true,gender);
+ const avatar=createSoldier(0x9fcdf4,true,characterGender);avatar.visible=false;scene.add(avatar);remoteBody=avatar;
  // Ana menüde ayrı sahnede render edilen gerçek 3D asker vitrini.
  menuScene=new THREE.Scene();menuScene.background=new THREE.Color(0x657568);menuScene.fog=new THREE.Fog(0x657568,15,32);
  menuCamera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,80);menuCamera.position.set(0,1.55,7.2);menuCamera.lookAt(0,1.03,0);
@@ -1057,7 +1058,7 @@ function makeScene(){
  const menuFloor=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshStandardMaterial({color:0x354438,roughness:1}));menuFloor.rotation.x=-Math.PI/2;menuFloor.position.y=-.08;menuFloor.receiveShadow=false;menuScene.add(menuFloor);
  const stage=new THREE.Mesh(new THREE.CylinderGeometry(1.12,1.28,.16,40),new THREE.MeshStandardMaterial({color:0x4b5547,metalness:.28,roughness:.72}));stage.position.set(1.35,.02,0);stage.receiveShadow=false;stage.castShadow=false;menuScene.add(stage);
  const stageRing=new THREE.Mesh(new THREE.TorusGeometry(1.12,.025,8,48),new THREE.MeshStandardMaterial({color:0xb2bd8b,metalness:.35,roughness:.4}));stageRing.rotation.x=Math.PI/2;stageRing.position.set(1.35,.11,0);menuScene.add(stageRing);
- rebuildPreviewSoldier=()=>createSoldier(0x596847,true,characterGender);
+ rebuildPreviewSoldier=()=>createSoldier(0x9fcdf4,true,characterGender);
  menuSoldier=rebuildPreviewSoldier();menuSoldier.position.set(2.15,.12,0);menuSoldier.rotation.y=.16;menuSoldier.scale.setScalar(1.12);menuSoldier.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});menuScene.add(menuSoldier);
  let lastLobbyFrame=0;function renderLobbyPreview(now=0){if(started||!renderer||!menuScene)return;requestAnimationFrame(renderLobbyPreview);if(now-lastLobbyFrame<(mobileQualityMode?55:33))return;lastLobbyFrame=now;const t=now*.001;if(menuSoldier){menuSoldier.rotation.y=.16+Math.sin(t*.38)*.09;menuSoldier.position.y=.12+Math.sin(t*1.25)*.018;}renderer.render(menuScene,menuCamera);}
  renderLobbyPreview();
