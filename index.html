@@ -639,6 +639,7 @@ button.secondary{background:#29392f;color:white;border:1px solid #66796c}
  const boot=()=>{try{(()=>{
 const $=id=>document.getElementById(id);
 let scene,camera,renderer,menuRenderer,menuScene,menuCamera,menuSoldier,rebuildPreviewSoldier,mobileQualityMode=false,peer,conn,isHost=false,started=false,remote=null,remoteBody=null;
+let soldierAsset=null,soldierSkeletonClone=null,soldierAssetLoading=false;
 let health=100,ammo=30,reserve=90,yaw=0,pitch=0,recoil=0,lastShot=0,isReloading=false,reloadUntil=0,isFireHeld=false,keys={},move={x:0,y:0},touchLook=null;
  let collisionBoxes=[],verticalVelocity=0,playerHeight=0,onGround=true,crouching=false,sprinting=false,inVehicle=null,vehicles=[],micStream=null,voiceCall=null,voiceEnabled=false;
 let battleRoyaleDrop=null;
@@ -1070,8 +1071,42 @@ function makeScene(){
   return soldier;
  }
 
+ // Ücretsiz GLB asker modelini mevcut karakter gövdelerine uygula.
+ function attachPremiumSoldier(holder){
+  if(!soldierAsset||!holder)return;
+  if(holder.userData.premiumSoldier){holder.remove(holder.userData.premiumSoldier);holder.userData.premiumSoldier=null;}
+  holder.traverse(o=>{if(o.isMesh&&o!==holder.userData.premiumSoldier)o.visible=false;});
+  const model=soldierSkeletonClone?soldierSkeletonClone(soldierAsset):soldierAsset.clone(true);
+  model.traverse(o=>{if(o.isMesh){o.visible=true;o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.DoubleSide;}}});
+  const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+  if(size.y>0){
+   const scale=1.82/size.y;model.scale.setScalar(scale);
+   model.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);
+  }
+  holder.add(model);holder.userData.premiumSoldier=model;
+ }
+ async function loadPremiumSoldier(){
+  if(soldierAssetLoading||soldierAsset)return;soldierAssetLoading=true;
+  try{
+   const [{GLTFLoader},{clone}]=await Promise.all([
+    import('https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js'),
+    import('https://esm.sh/three@0.160.0/examples/jsm/utils/SkeletonUtils.js')
+   ]);
+   soldierSkeletonClone=clone;
+   const loader=new GLTFLoader();
+   const gltf=await loader.loadAsync('https://raw.githubusercontent.com/umutaniltas01-sketch/frontline-fps/main/Military_Male_03.glb');
+   soldierAsset=gltf.scene;
+   if(remoteBody)attachPremiumSoldier(remoteBody);
+   if(menuSoldier)attachPremiumSoldier(menuSoldier);
+   bots.forEach(b=>attachPremiumSoldier(b));
+   console.info('SHADOW STRIKE: Ücretsiz 3D asker modeli yüklendi.');
+  }catch(error){
+   console.warn('SHADOW STRIKE: GLB model yüklenemedi, mevcut asker modeli kullanılmaya devam ediyor.',error);
+  }finally{soldierAssetLoading=false;}
+ }
+
  // Uzak oyuncu için detaylı taktik asker.
- rebuildSoldier=(gender)=>createSoldier(0x9fcdf4,true,gender);
+ rebuildSoldier=(gender)=>{const s=createSoldier(0x9fcdf4,true,gender);if(soldierAsset)attachPremiumSoldier(s);return s;};
  const avatar=createSoldier(0x9fcdf4,true,characterGender);avatar.visible=false;scene.add(avatar);remoteBody=avatar;
  // Ana menüde ayrı sahnede render edilen gerçek 3D asker vitrini.
  menuScene=new THREE.Scene();menuScene.background=null;menuScene.fog=new THREE.Fog(0x657568,15,32);
@@ -1082,7 +1117,7 @@ function makeScene(){
  const menuFloor=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshStandardMaterial({color:0x354438,roughness:1}));menuFloor.rotation.x=-Math.PI/2;menuFloor.position.y=-.08;menuFloor.receiveShadow=false;menuScene.add(menuFloor);
  const stage=new THREE.Mesh(new THREE.CylinderGeometry(1.12,1.28,.16,40),new THREE.MeshStandardMaterial({color:0x4b5547,metalness:.28,roughness:.72}));stage.position.set(2.15,.02,0);stage.receiveShadow=false;stage.castShadow=false;menuScene.add(stage);
  const stageRing=new THREE.Mesh(new THREE.TorusGeometry(1.12,.025,8,48),new THREE.MeshStandardMaterial({color:0xb2bd8b,metalness:.35,roughness:.4}));stageRing.rotation.x=Math.PI/2;stageRing.position.set(2.15,.11,0);menuScene.add(stageRing);
- rebuildPreviewSoldier=()=>createSoldier(0x9fcdf4,true,characterGender);
+ rebuildPreviewSoldier=()=>{const s=createSoldier(0x9fcdf4,true,characterGender);if(soldierAsset)attachPremiumSoldier(s);return s;};
  menuSoldier=rebuildPreviewSoldier();menuSoldier.position.set(2.15,.12,0);menuSoldier.rotation.y=.16;menuSoldier.scale.setScalar(1.3);menuSoldier.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});menuScene.add(menuSoldier);
  let lastLobbyFrame=0;function renderLobbyPreview(now=0){if(started||!renderer||!menuScene)return;requestAnimationFrame(renderLobbyPreview);if(now-lastLobbyFrame<(mobileQualityMode?80:40))return;lastLobbyFrame=now;const t=now*.001;if(menuSoldier){menuSoldier.rotation.y=.16+Math.sin(t*.38)*.09;menuSoldier.position.y=.12+Math.sin(t*1.25)*.018;}if(menuRenderer){const box=$('soldierPreview');const w=Math.max(1,box.clientWidth),h=Math.max(1,box.clientHeight);if(menuRenderer.domElement.width!==w||menuRenderer.domElement.height!==h){menuRenderer.setSize(w,h,false);menuCamera.aspect=w/h;menuCamera.updateProjectionMatrix();}menuRenderer.render(menuScene,menuCamera);}}
  renderLobbyPreview();
@@ -1446,6 +1481,7 @@ $('lookzone').addEventListener('touchstart',e=>{let t=e.changedTouches[0];touchL
 $('lookzone').addEventListener('touchmove',e=>{if(!touchLook)return;for(const t of e.changedTouches)if(t.identifier===touchLook.id){look(t.clientX-touchLook.x,t.clientY-touchLook.y);touchLook.x=t.clientX;touchLook.y=t.clientY}},{passive:true});
 $('lookzone').addEventListener('touchend',()=>touchLook=null);
 makeScene();
+loadPremiumSoldier();
 })();}catch(error){const el=document.getElementById('status');if(el)el.textContent='Oyun başlatılırken hata oluştu: '+(error&&error.message?error.message:'Bilinmeyen hata');console.error('SHADOW STRIKE:',error);}};
  function loadThree(urls,index=0){
   if(window.THREE){boot();return;}
