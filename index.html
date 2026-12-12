@@ -1080,7 +1080,7 @@ function setStatus(t){status(t)}
 function startGame(){
  if(started)return;
  if(screen.orientation&&screen.orientation.lock){screen.orientation.lock('landscape').catch(()=>{});}
- started=true;$('lobby').style.display='none';$('hud').style.display='block';$('controls').style.display='block';setStatus('');
+ started=true;$('lobby').style.setProperty('display','none','important');$('mapSelect').style.display='none';$('hud').style.display='block';$('controls').style.display='block';setStatus('');
  if(remoteBody)remoteBody.visible=!singlePlayer;
  bots.forEach(b=>b.visible=singlePlayer&&b.userData.alive);
  $('hint').textContent=singlePlayer?'DAĞLIK BÖLGE • 10 BOT • Araçlara yaklaş ve bin':'Joystick ile hareket et • sağ taraftan bak';
