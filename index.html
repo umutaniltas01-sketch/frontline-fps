@@ -633,6 +633,7 @@ button.secondary{background:#29392f;color:white;border:1px solid #66796c}
  <button id="disconnect">ÇIKIŞ</button><button id="vehicleAction" class="move-btn">ARACA BİN</button>
 </div>
 
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 (()=>{
@@ -1091,20 +1092,32 @@ function makeScene(){
  async function loadPremiumSoldier(){
   if(soldierAssetLoading||soldierAsset)return;soldierAssetLoading=true;
   try{
-   const [{GLTFLoader},{clone}]=await Promise.all([
-    import('https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js'),
-    import('https://esm.sh/three@0.160.0/examples/jsm/utils/SkeletonUtils.js')
-   ]);
+   let GLTFLoader,clone;
+   try{
+    const modules=await Promise.all([
+     import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js'),
+     import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js')
+    ]);
+    GLTFLoader=modules[0].GLTFLoader;clone=modules[1].clone;
+   }catch(moduleError){
+    console.warn('CDN module yüklenemedi, yedek kaynak deneniyor.',moduleError);
+    const modules=await Promise.all([
+     import('https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js'),
+     import('https://esm.sh/three@0.160.0/examples/jsm/utils/SkeletonUtils.js')
+    ]);
+    GLTFLoader=modules[0].GLTFLoader;clone=modules[1].clone;
+   }
+   if(!GLTFLoader||!clone)throw new Error('GLB yükleyici modülleri bulunamadı.');
    soldierSkeletonClone=clone;
    const loader=new GLTFLoader();
-   const gltf=await loader.loadAsync('https://raw.githubusercontent.com/umutaniltas01-sketch/frontline-fps/main/Military_Male_03.glb');
+   const gltf=await loader.loadAsync('https://cdn.jsdelivr.net/gh/umutaniltas01-sketch/frontline-fps@main/Military_Male_03.glb');
    soldierAsset=gltf.scene;
    if(remoteBody)attachPremiumSoldier(remoteBody);
    if(menuSoldier)attachPremiumSoldier(menuSoldier);
    bots.forEach(b=>attachPremiumSoldier(b));
    console.info('SHADOW STRIKE: Ücretsiz 3D asker modeli yüklendi.');
   }catch(error){
-   console.warn('SHADOW STRIKE: GLB model yüklenemedi, mevcut asker modeli kullanılmaya devam ediyor.',error);
+   console.error('SHADOW STRIKE: GLB model yüklenemedi:',error);const statusEl=document.getElementById('status');if(statusEl)statusEl.textContent='3D asker modeli yüklenemedi: '+(error&&error.message?error.message:'Bağlantı veya model hatası')+'. Eski askerler geçici olarak gösteriliyor.';
   }finally{soldierAssetLoading=false;}
  }
 
