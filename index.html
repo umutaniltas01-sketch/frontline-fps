@@ -679,7 +679,7 @@ function renderShop(){
  const weapons=Object.entries(weaponData).map(([id,w])=>'<div class="shop-row"><div><strong>'+w.name+'</strong><br><span class="small">Hasar: '+w.damage+' • Şarjör: '+w.mag+'</span></div><button data-weapon="'+id+'">'+(ownedWeapons.includes(id)?(currentWeapon===id?'KUŞANILDI':'KUŞAN'):'🪙 '+w.cost+' AL')+'</button></div>').join('');
  el.innerHTML='<div class="section-label">SİLAHLAR</div>'+weapons+'<div class="section-label">KARAKTERİNİ SEÇ</div><div class="shop-row"><div><strong>Erkek asker</strong><br><span class="small">Yüz detaylı taktik karakter</span></div><button data-gender="male">'+(characterGender==='male'?'SEÇİLİ':'SEÇ')+'</button></div><div class="shop-row"><div><strong>Kadın asker</strong><br><span class="small">Yüz detaylı taktik karakter</span></div><button data-gender="female">'+(characterGender==='female'?'SEÇİLİ':'SEÇ')+'</button></div><p class="small">Silahlar oyun parasıyla alınır. Yerde bulduğun silahı almak için yanına yaklaş.</p>';
  el.querySelectorAll('[data-weapon]').forEach(b=>b.onclick=()=>{const id=b.dataset.weapon,w=weaponData[id];if(!ownedWeapons.includes(id)){if(coins<w.cost){status('Yeterli oyun paran yok.');return;}coins-=w.cost;ownedWeapons.push(id);}currentWeapon=id;ammo=w.mag;reserve=w.reserve;applyWeaponModel();$('ammo').textContent=ammo+' / '+reserve;saveProgress();renderShop();status(w.name+' kuşanıldı.');});
- el.querySelectorAll('[data-gender]').forEach(b=>b.onclick=()=>{characterGender=b.dataset.gender;saveProgress();if(remoteBody&&rebuildSoldier){scene.remove(remoteBody);remoteBody=rebuildSoldier(characterGender);remoteBody.visible=!singlePlayer;scene.add(remoteBody);}if(menuScene&&menuSoldier&&rebuildPreviewSoldier){menuScene.remove(menuSoldier);menuSoldier=rebuildPreviewSoldier();menuSoldier.position.set(2.15,.12,0);menuSoldier.rotation.y=.16;menuSoldier.scale.setScalar(1.3);menuScene.add(menuSoldier);}renderShop();status('Karakterin değiştirildi.');});
+ el.querySelectorAll('[data-gender]').forEach(b=>b.onclick=()=>{characterGender=b.dataset.gender;saveProgress();if(remoteBody&&rebuildSoldier){scene.remove(remoteBody);remoteBody=rebuildSoldier(characterGender);remoteBody.visible=!singlePlayer;scene.add(remoteBody);}if(menuScene&&menuSoldier&&rebuildPreviewSoldier){menuScene.remove(menuSoldier);menuSoldier=rebuildPreviewSoldier();menuSoldier.position.set(2.15,.12,0);menuSoldier.rotation.y=.16;menuSoldier.scale.setScalar(.92);menuScene.add(menuSoldier);}renderShop();status('Karakterin değiştirildi.');});
 }
 function createGroundWeapon(id,x,z){
  const g=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(.18,.16,id==='sniper'?1.25:.82),new THREE.MeshStandardMaterial({color:id==='sniper'?0x59634d:0x252d29,roughness:.9}));body.position.y=.35;g.add(body);
@@ -987,7 +987,7 @@ function makeScene(){
   const canvas=document.createElement('canvas');canvas.width=256;canvas.height=64;
   const ctx=canvas.getContext('2d'),texture=new THREE.CanvasTexture(canvas);
   const material=new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false});
-  const sprite=new THREE.Sprite(material);sprite.scale.set(1.35,.34,1);sprite.position.set(0,2.35,0);sprite.renderOrder=20;
+  const sprite=new THREE.Sprite(material);sprite.scale.set(1.35,.34,1);sprite.position.set(0,2.05,0);sprite.renderOrder=20;
   bot.add(sprite);bot.userData.healthCanvas=canvas;bot.userData.healthContext=ctx;bot.userData.healthTexture=texture;bot.userData.healthSprite=sprite;
   refreshBotHealthBar(bot);
  }
@@ -1087,7 +1087,7 @@ function makeScene(){
   model.traverse(o=>{if(o.isMesh){o.visible=true;o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.DoubleSide;}}});
   const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
   if(size.y>0){
-   const scale=1.82/size.y;model.scale.setScalar(scale);
+   const scale=1.58/size.y;model.scale.setScalar(scale);
    model.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);
   }
   holder.add(model);holder.userData.premiumSoldier=model;
