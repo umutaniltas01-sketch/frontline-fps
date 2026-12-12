@@ -388,6 +388,7 @@ const $=id=>document.getElementById(id);
 let scene,camera,renderer,menuScene,menuCamera,menuSoldier,rebuildPreviewSoldier,mobileQualityMode=false,peer,conn,isHost=false,started=false,remote=null,remoteBody=null;
 let health=100,ammo=30,reserve=90,yaw=0,pitch=0,recoil=0,lastShot=0,isReloading=false,reloadUntil=0,isFireHeld=false,keys={},move={x:0,y:0},touchLook=null;
  let collisionBoxes=[],verticalVelocity=0,playerHeight=0,onGround=true,crouching=false,sprinting=false,inVehicle=null,vehicles=[],micStream=null,voiceCall=null,voiceEnabled=false;
+let battleRoyaleDrop=null;
 let singlePlayer=false,bots=[],groundWeapons=[],nearbyWeapon=null,lootCrates=[],nearbyCrate=null,botKills=0,weaponParts=[],rebuildSoldier=null,firstPersonGun=null;
 const weaponData={rifle:{name:'Taarruz Tüfeği',cost:0,damage:50,mag:30,reserve:90,fireRate:165,reloadTime:1900},smg:{name:'Hafif Makineli',cost:250,damage:28,mag:40,reserve:120,fireRate:105,reloadTime:1650},sniper:{name:'Keskin Nişancı',cost:500,damage:100,mag:5,reserve:25,fireRate:720,reloadTime:2450}};
 let currentWeapon='rifle',ownedWeapons=['rifle'],coins=500,level=1,xp=0,characterGender='male';
@@ -838,6 +839,31 @@ function startGame(){
  $('miniMap').style.display='block';$('settingsOpen').style.display='block';
  animate();
 }
+function createBattleRoyaleDrop(){
+ const plane=new THREE.Group(),bodyMat=new THREE.MeshStandardMaterial({color:0x46534d,roughness:.82,metalness:.18}),glassMat=new THREE.MeshStandardMaterial({color:0x253b45,metalness:.25,roughness:.24});
+ const fuselage=new THREE.Mesh(new THREE.BoxGeometry(9,.82,1.05),bodyMat);plane.add(fuselage);
+ const wing=new THREE.Mesh(new THREE.BoxGeometry(2.1,.16,15),bodyMat);plane.add(wing);
+ const tail=new THREE.Mesh(new THREE.BoxGeometry(1.2,.14,5.2),bodyMat);tail.position.x=-3.7;plane.add(tail);
+ const fin=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.35,.18),bodyMat);fin.position.set(-3.8,.65,0);plane.add(fin);
+ const cockpit=new THREE.Mesh(new THREE.BoxGeometry(2.1,.58,.92),glassMat);cockpit.position.x=3.05;plane.add(cockpit);
+ plane.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});scene.add(plane);
+ const chute=new THREE.Group(),canopy=new THREE.Mesh(new THREE.SphereGeometry(3.25,16,9,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0xc6a85e,roughness:.8,side:THREE.DoubleSide}));
+ canopy.scale.y=.72;chute.add(canopy);
+ const cordMat=new THREE.LineBasicMaterial({color:0xe8e0c9,transparent:true,opacity:.9});
+ for(let j=0;j<8;j++){const a=j*Math.PI/4,x=Math.cos(a)*2.8,z=Math.sin(a)*2.8;const cord=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,0,z),new THREE.Vector3(Math.cos(a)*.55,-3.8,Math.sin(a)*.55)]),cordMat);chute.add(cord);}
+ scene.add(chute);battleRoyaleDrop={plane,chute,elapsed:0,landed:false};
+}
+function startBattleRoyale(){
+ singlePlayer=true;inVehicle=null;health=100;ammo=weaponData[currentWeapon].mag;reserve=weaponData[currentWeapon].reserve;botKills=0;yaw=0;pitch=0;crouching=false;sprinting=false;
+ camera.position.set(-4,terrainHeight(-4,8)+56,8);playerHeight=54;verticalVelocity=-4.6;onGround=false;
+ groundWeapons.forEach(g=>{g.userData.taken=false;g.visible=true;});lootCrates.forEach(g=>{g.userData.opened=false;g.visible=true;});
+ const spawnPoints=[[-35,0,-35],[35,0,-35],[-35,0,35],[35,0,35],[-48,0,0],[48,0,0],[-15,0,-48],[15,0,48],[0,0,-30],[0,0,30]];
+ bots.forEach((b,i)=>{b.userData.hp=100;b.userData.alive=true;b.userData.team=1;b.userData.shotCooldown=2+Math.random()*3;b.visible=true;b.position.set(spawnPoints[i][0],0,spawnPoints[i][2]);});
+ $('health').textContent='CAN: 100';$('ammo').textContent=ammo+' / '+reserve;$('missionHud').style.display='none';
+ createBattleRoyaleDrop();startGame();
+ $('hint').textContent='BATTLE ROYALE • UÇAKTAN ATLADIN • PARAŞÜT AÇIK';
+ status('Uçaktan atladın! Paraşüt açıldı. İnişten sonra silah bul ve hayatta kal.');
+}
 function startSinglePlayer(){
  singlePlayer=true;camera.position.set(0,terrainHeight(0,7)+1.7,7);yaw=0;inVehicle=null;health=100;ammo=weaponData[currentWeapon].mag;reserve=weaponData[currentWeapon].reserve;botKills=0;
  groundWeapons.forEach(g=>{g.userData.taken=false;g.visible=true;});lootCrates.forEach(g=>{g.userData.opened=false;g.visible=true;});nearbyCrate=null;$('openCrate').style.display='none';updateMission();
@@ -935,8 +961,15 @@ function animate(){
  if(inVehicle){inVehicle.position.x=camera.position.x;inVehicle.position.z=camera.position.z;inVehicle.position.y=terrainHeight(camera.position.x,camera.position.z);if(dir.lengthSq()>.001)inVehicle.rotation.y=yaw;}
  const nextZ=THREE.MathUtils.clamp(camera.position.z+step.z,-204,204);
  if(!collidesAt(camera.position.x,nextZ,radius))camera.position.z=nextZ;
- verticalVelocity-=17*dt;playerHeight+=verticalVelocity*dt;
- if(playerHeight<=0){playerHeight=0;verticalVelocity=0;onGround=true;}
+ if(battleRoyaleDrop&&!battleRoyaleDrop.landed){
+  battleRoyaleDrop.elapsed+=dt;playerHeight=Math.max(0,playerHeight-4.6*dt);verticalVelocity=-4.6;
+  const p=battleRoyaleDrop.plane;p.position.set(-105+battleRoyaleDrop.elapsed*13,terrainHeight(-105+battleRoyaleDrop.elapsed*13,camera.position.z-16)+56,camera.position.z-16);p.rotation.y=Math.PI/2;
+  battleRoyaleDrop.chute.position.set(camera.position.x,camera.position.y+4.1,camera.position.z-1.1);
+  if(playerHeight<=0){battleRoyaleDrop.landed=true;scene.remove(battleRoyaleDrop.plane);scene.remove(battleRoyaleDrop.chute);battleRoyaleDrop=null;verticalVelocity=0;onGround=true;$('hint').textContent='BATTLE ROYALE • HAYATTA KAL • 10 BOT';$('missionHud').style.display='block';status('İniş tamamlandı! Silahları topla, 10 bota karşı hayatta kal.');}
+ }else{
+  verticalVelocity-=17*dt;playerHeight+=verticalVelocity*dt;
+  if(playerHeight<=0){playerHeight=0;verticalVelocity=0;onGround=true;}
+ }
  camera.position.y=(inVehicle?2.45:(crouching?1.02:1.7))+playerHeight+terrainHeight(camera.position.x,camera.position.z);
  camera.rotation.order='YXZ';camera.rotation.y=yaw;recoil=Math.max(0,recoil-dt*.22);camera.rotation.x=pitch+recoil;
  if(firstPersonGun){firstPersonGun.visible=!inVehicle;const moving=dir.lengthSq()>.001;const t=clock.elapsedTime;const reloadMix=isReloading?Math.sin(Math.min(1,(reloadUntil-performance.now())/weaponData[currentWeapon].reloadTime)*Math.PI):0;const bob=moving?Math.sin(t*(sprinting?13:8))*(sprinting?.026:.014):0;firstPersonGun.position.x=.48+(moving?Math.sin(t*8)*.018:0);firstPersonGun.position.y=-.34+Math.abs(bob)*.55-recoil*.45-reloadMix*.13;firstPersonGun.position.z=-.62+reloadMix*.12;firstPersonGun.rotation.x=-recoil*.65+reloadMix*.22;firstPersonGun.rotation.z=(moving?Math.sin(t*(sprinting?13:8))*.018:0)+reloadMix*.12;}
@@ -1010,7 +1043,7 @@ const mapCatalog={
   {id:'forest',name:'EĞİTİM TESİSİ',desc:'Çok oyunculu eğitim alanı',available:false,state:'YAKINDA',art:'forest',meta:'Yakın mesafe • Takım savaşı'}
  ],
  br:[
-  {id:'border',name:'ADA • ANA KIYI',desc:'Battle Royale ada haritası tasarım aşamasında',available:false,state:'GELİŞTİRİLİYOR',art:'',meta:'Ada • Güvenli alan • Yağma'},
+  {id:'border',name:'ADA • ANA KIYI',desc:'Uçaktan atla, paraşütle iniş yap ve 10 bota karşı hayatta kalma prototipini dene.',available:true,state:'UÇAKTAN ATLAMA',art:'',meta:'Uçak • Paraşüt • 10 bot'},
   {id:'desert',name:'ÇÖL ADASI',desc:'Çöl temalı hayatta kalma haritası',available:false,state:'YAKINDA',art:'desert',meta:'Çöl • Yerleşim • Açık alan'},
   {id:'forest',name:'ORMAN ADASI',desc:'Orman temalı hayatta kalma haritası',available:false,state:'YAKINDA',art:'forest',meta:'Orman • Tepeler • Kıyı'}
  ]
@@ -1036,11 +1069,11 @@ function openMapSelect(mode='single'){
  selectedGameMode=mode;selectedMapId='border';renderModeMaps(mode);
  $('mapSelect').style.display='flex';$('lobby').style.display='none';
  document.querySelectorAll('.map-mode').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));
- const notes={single:'10 botla geniş savaş alanında mücadele et. Silahları yerden topla, görevleri tamamla.',ops:'Görev tabanlı eğitim: aynı mevcut haritada botlara karşı savaş ve görev ilerlemeni tamamla.',multi:'Deneysel çevrim içi 1v1 bağlantı. 32 oyunculu sunucu sistemi henüz hazır değil.',br:'Battle Royale harita seçimi ve hayatta kalma modu hazırlanıyor; henüz maça girilemiyor.'};
+ const notes={single:'10 botla geniş savaş alanında mücadele et. Silahları yerden topla, görevleri tamamla.',ops:'Görev tabanlı eğitim: aynı mevcut haritada botlara karşı savaş ve görev ilerlemeni tamamla.',multi:'Deneysel çevrim içi 1v1 bağlantı. 32 oyunculu sunucu sistemi henüz hazır değil.',br:'Uçak rotasından atla, paraşütle dağlık adaya in ve 10 rakip bota karşı hayatta kal. Çevrim içi büyük oyuncu lobisi henüz yok.'};
  $('mapModeNote').textContent=notes[mode];
- $('mapStart').textContent=mode==='multi'?'1v1 ODA SEÇENEKLERİ ▶':mode==='br'?'YAKINDA':'MAÇA BAŞLA ▶';
- $('mapStart').disabled=mode==='br'||!selectedMapId;$('mapStart').style.opacity=$('mapStart').disabled?'.5':'1';
- $("mapFoot").textContent=mode==="br"?"Battle Royale modu ve ayrı ada haritası henüz geliştirilmedi.":"Dağlık Bölge’de köy, arabalar, motosikletler ve mini harita bulunur. Çöl Üssü sıradaki aşamada.";
+ $('mapStart').textContent=mode==='multi'?'1v1 ODA SEÇENEKLERİ ▶':mode==='br'?'ADAYA İN ▶':'MAÇA BAŞLA ▶';
+ $('mapStart').disabled=!selectedMapId;$('mapStart').style.opacity=$('mapStart').disabled?'.5':'1';
+ $("mapFoot").textContent=mode==="br"?"İlk oynanabilir BR denemesi: uçak geçişi, paraşütle alçalma ve botlarla tek oyunculu hayatta kalma. Gerçek çevrim içi 100 oyunculu BR değildir.":"Dağlık Bölge’de köy, arabalar, motosikletler ve mini harita bulunur. Çöl Üssü sıradaki aşamada.";
 }
 $('single').onclick=()=>openMapSelect('single');
 $('opsMode').onclick=()=>openMapSelect('ops');
@@ -1050,14 +1083,14 @@ document.querySelectorAll('.map-mode').forEach(b=>b.onclick=()=>openMapSelect(b.
 $('mapBack').onclick=()=>{$('mapSelect').style.display='none';$('lobby').style.display='flex';};
 $('mapPickerOpen').onclick=()=>openMapSelect(selectedGameMode||'single');
 $('mapStart').onclick=()=>{
- if(selectedGameMode==='br'||!selectedMapId)return;
+ if(!selectedMapId)return;
  $('mapSelect').style.display='none';$('lobby').style.display='flex';
  const picked=mapCatalog[selectedGameMode].find(m=>m.id===selectedMapId);
  $('lobbyMapName').textContent=picked?picked.name:'HARİTA SEÇİLMEDİ';
  status((picked?picked.name:'Harita')+' seçildi. Ana menüden OYNA tuşuna bas.');
 };
 $('playNow').onclick=()=>{
- if(selectedGameMode==='br'){status('Battle Royale modu henüz geliştirme aşamasında.');return;}
+ if(selectedGameMode==='br'){ $('lobby').style.display='none';startBattleRoyale();return; }
  if(selectedGameMode==='multi'){status('Çok oyunculu için ODA OLUŞTUR veya ODAYA KATIL düğmesini kullan.');return;}
  $('lobby').style.display='none';startSinglePlayer();
  if(selectedGameMode==='ops'){$('hint').textContent='OPERASYON • 10 BOT • Görevleri tamamla, silahları topla.';status('Operasyon başladı: görevlerini tamamla!');}
