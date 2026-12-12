@@ -627,7 +627,7 @@ button.secondary{background:#29392f;color:white;border:1px solid #66796c}
   <button id="jump" class="move-btn">ZIPLA</button><button id="crouch" class="move-btn">SÜRÜN</button><button id="sprint" class="move-btn">KOŞ</button>
  <button id="disconnect">ÇIKIŞ</button><button id="vehicleAction" class="move-btn">ARACA BİN</button>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 (()=>{
@@ -1414,8 +1414,25 @@ $('lookzone').addEventListener('touchmove',e=>{if(!touchLook)return;for(const t 
 $('lookzone').addEventListener('touchend',()=>touchLook=null);
 makeScene();
 })();}catch(error){const el=document.getElementById('status');if(el)el.textContent='Oyun başlatılırken hata oluştu: '+(error&&error.message?error.message:'Bilinmeyen hata');console.error('SHADOW STRIKE:',error);}};
- if(window.THREE){boot();}
- else{const fallback=document.createElement('script');fallback.src='https://unpkg.com/three@0.160.0/build/three.min.js';fallback.onload=boot;fallback.onerror=()=>{const el=document.getElementById('status');if(el)el.textContent='3D oyun motoru yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.';};document.head.appendChild(fallback);}
+ function loadThree(urls,index=0){
+  if(window.THREE){boot();return;}
+  if(index>=urls.length){
+   const el=document.getElementById('status');
+   if(el)el.textContent='3D motor yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenile.';
+   console.error('SHADOW STRIKE: Three.js tüm kaynaklardan yüklenemedi.');
+   return;
+  }
+  const script=document.createElement('script');
+  script.src=urls[index];
+  script.onload=()=>{if(window.THREE)boot();else loadThree(urls,index+1);};
+  script.onerror=()=>loadThree(urls,index+1);
+  document.head.appendChild(script);
+ }
+ loadThree([
+  'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js',
+  'https://unpkg.com/three@0.160.0/build/three.min.js',
+  'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js'
+ ]);
 })();
 </script>
 </body></html>
