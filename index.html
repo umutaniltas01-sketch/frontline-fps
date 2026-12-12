@@ -1081,9 +1081,15 @@ function makeScene(){
  window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(menuCamera&&menuRenderer){const box=$('soldierPreview');const w=Math.max(1,box.clientWidth),h=Math.max(1,box.clientHeight);menuRenderer.setSize(w,h,false);menuCamera.aspect=w/h;menuCamera.updateProjectionMatrix();}renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5))});
 }
 function setStatus(t){status(t)}
+function requestLandscapeMode(){
+ if(!/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent))return;
+ const lock=()=>{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});};
+ const root=document.documentElement;
+ if(!document.fullscreenElement&&root.requestFullscreen){root.requestFullscreen().then(lock).catch(lock);}else{lock();}
+}
 function startGame(){
  if(started)return;
- if(screen.orientation&&screen.orientation.lock){screen.orientation.lock('landscape').catch(()=>{});}
+ requestLandscapeMode();
  started=true;document.body.classList.add('in-game');$('lobby').style.setProperty('display','none','important');$('mapSelect').style.display='none';$('hud').style.display='block';$('controls').style.display='block';setStatus('');
  if(remoteBody)remoteBody.visible=!singlePlayer;
  bots.forEach(b=>b.visible=singlePlayer&&b.userData.alive);
@@ -1354,6 +1360,7 @@ $('mapStart').onclick=()=>{
 };
 $('playNow').onclick=()=>{
  try{
+  requestLandscapeMode();
   if(selectedGameMode==='br'){ $('lobby').style.display='none';startBattleRoyale();return; }
   if(selectedGameMode==='multi'){status('Çok oyunculu için ODA OLUŞTUR veya ODAYA KATIL düğmesini kullan.');return;}
   if(!scene||!camera||!renderer)throw new Error('3D oyun sahnesi hazır değil. Sayfayı yenile.');
