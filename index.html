@@ -312,6 +312,126 @@ button.secondary{background:#29392f;color:white;border:1px solid #66796c}
 #voiceState{font-size:11px;color:#c7d5b7;margin:8px 0}
 @media(max-width:700px){#miniMap{width:108px;height:108px;top:8px;right:8px}#settingsOpen{top:8px;left:8px;padding:8px 10px;font-size:11px}#vehicleAction{right:120px;bottom:14px;padding:9px 11px;font-size:11px}}
 
+
+/* COMPLETE COMMAND-CENTER MENU REDESIGN */
+#lobby{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-height:100dvh!important;transform:none!important;left:0!important;top:0!important;display:flex!important;flex-direction:column!important;justify-content:space-between!important;align-items:stretch!important;gap:0!important;padding:clamp(12px,2.1vw,28px) clamp(16px,4vw,64px) 12px!important;overflow:hidden!important;border:0!important;border-radius:0!important;background:linear-gradient(90deg,rgba(5,11,10,.97) 0%,rgba(7,14,13,.94) 39%,rgba(7,14,13,.65) 62%,rgba(7,14,13,.28) 100%),linear-gradient(0deg,#050a08ed 0%,transparent 55%),radial-gradient(ellipse at 77% 43%,#a9b18a38 0%,transparent 32%),linear-gradient(135deg,#34473d,#17231d 58%,#77765d)!important;isolation:isolate}
+#lobby:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 49px,#d9e6c00a 50px,transparent 51px 100px),linear-gradient(115deg,transparent 55%,#c6d4a00d 55.2%,transparent 55.5%),radial-gradient(ellipse at 80% 85%,#18271d 0 8%,transparent 38%)}
+#lobby:after{content:"";position:absolute;z-index:-1;right:4%;bottom:0;width:42%;height:91%;pointer-events:none;background:linear-gradient(90deg,transparent,#111b17aa 100%);clip-path:polygon(48% 0,56% 4%,61% 14%,72% 20%,83% 33%,100% 100%,0 100%,13% 40%,28% 25%,38% 14%);opacity:.3}
+#lobby>*{position:relative;z-index:2;width:100%!important;max-width:none!important;flex-shrink:0}
+.ss-header{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #d5e0c52b;padding:0 0 12px}
+.ss-brand{display:flex;align-items:center;gap:10px;color:#f1f2e7;font-size:13px;font-weight:1000;letter-spacing:2.5px}
+.ss-brand small{display:block;color:#9eaf91;font-size:8px;letter-spacing:3px;margin-top:3px}
+.ss-emblem{display:grid;place-items:center;width:34px;height:34px;border:1px solid #d8e5ad99;color:#dce9b6;font-size:20px;transform:rotate(45deg)}
+.ss-emblem::first-letter{transform:rotate(-45deg)}
+.ss-header-right{display:flex;align-items:center;gap:18px;font-size:9px;letter-spacing:1.5px;color:#c5d0b8}
+.ss-season{padding:7px 10px;border:1px solid #c2d0a344;background:#101a16a8}
+.ss-season b{color:#dce9ad;margin:0 5px}
+.ss-online{display:flex;align-items:center;gap:7px}
+.ss-online i{width:7px;height:7px;border-radius:50%;background:#a6d67e;box-shadow:0 0 10px #a6d67e}
+.ss-main{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(230px,.72fr);gap:clamp(18px,4vw,64px);align-items:center;flex:1;min-height:0;padding:12px 0}
+.ss-left{width:100%!important;max-width:690px!important}
+.ss-kicker{font-size:9px;letter-spacing:3px;color:#c4d6a0;font-weight:900;margin-bottom:10px}
+.ss-kicker span{color:#7f907b;margin:0 5px}
+#lobby .ss-hero-title{font-size:clamp(38px,6.2vw,76px);line-height:.88;letter-spacing:2px;font-weight:1000;color:#f4f4e9;margin:0;text-shadow:0 8px 30px #000b}
+.ss-hero-title em{font-style:normal;color:#c6d89e}
+#lobby .ss-intro{font-size:12px;color:#d2d9c9;letter-spacing:.3px;margin:11px 0 17px}
+.ss-section-head{display:flex;justify-content:space-between;align-items:center;color:#dce6c3;font-size:9px;font-weight:900;letter-spacing:2px;margin-bottom:7px}
+.ss-section-head small{color:#8c9b86;font-size:8px}
+#lobby .ss-mode-grid{width:100%!important;display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#lobby .mode-tile{position:relative;width:100%;min-height:66px;padding:9px 28px 8px 38px;margin:0;border-radius:3px;text-align:left;background:linear-gradient(110deg,#1b2923f2,#0b1411eF);border:1px solid #b7c5a64d;box-shadow:0 5px 15px #0005;color:#edf1e4}
+#lobby .mode-tile strong{display:block;font-size:10px;letter-spacing:1px}
+#lobby .mode-tile span:not(.ss-mode-icon){display:block;font-size:8px;line-height:1.3;color:#b8c5b2;margin-top:4px}
+#lobby .mode-tile .ss-mode-icon{position:absolute;left:11px;top:13px;font-size:17px;color:#c7d9a0}
+#lobby .mode-tile .ss-mode-arrow{position:absolute;right:10px;top:10px;color:#899b7f;font-size:12px}
+#lobby .mode-tile.primary{background:linear-gradient(110deg,#dce8b6,#91a978);border-color:#f3f7d8;color:#172018}
+#lobby .mode-tile.primary span:not(.ss-mode-icon){color:#38452f}
+#lobby .mode-tile.primary .ss-mode-icon,#lobby .mode-tile.primary .ss-mode-arrow{color:#34442b}
+.ss-action-row{display:flex;gap:8px;width:100%!important;margin:10px 0 0}
+#lobby .ss-action-row button{display:flex;align-items:center;justify-content:center;gap:10px;margin:0;min-height:43px;border-radius:3px}
+#lobby .ss-map-button{width:38%;background:#14221bdc;color:#edf2e5;border:1px solid #b6c69a88;font-size:10px;letter-spacing:1px}
+#lobby .ss-map-button span{text-align:left;font-size:9px}
+#lobby .ss-map-button small{display:block;color:#b7c99a;font-size:8px;margin-top:2px}
+#lobby .ss-play-button{flex:1;background:linear-gradient(110deg,#e5edc5,#a6bd82);color:#152018;font-size:13px;font-weight:1000;letter-spacing:1.8px;box-shadow:0 5px 18px #0007}
+#lobby .ss-play-button b{font-size:18px}
+.ss-utility-row{display:flex;gap:7px;width:100%!important;margin-top:7px}
+#lobby .ss-utility-row button{width:50%;margin:0;padding:9px 7px;border-radius:3px;font-size:9px;letter-spacing:.7px;background:#18271fdd;color:#e6eddd;border:1px solid #9eaf8a66}
+#lobby .ss-utility-row #shopOpen{background:#27392a;color:#e9efda}
+.ss-right{width:100%!important;max-width:390px!important;justify-self:end;display:flex;flex-direction:column;gap:10px}
+.ss-intel-card,.ss-online-card{background:linear-gradient(145deg,#101a16df,#0b1412eF);border:1px solid #b9c99a55;box-shadow:0 12px 35px #0005;padding:13px}
+.ss-card-label{display:flex;justify-content:space-between;gap:8px;color:#b8ca99;font-size:8px;letter-spacing:2px;font-weight:900}
+.ss-card-label span{color:#82937e;font-size:7px}
+.ss-location{font-size:clamp(19px,2.5vw,29px);font-weight:1000;letter-spacing:1.5px;color:#f0f1e5;margin-top:9px}
+.ss-location-sub{font-size:8px;letter-spacing:2px;color:#a8b69d;margin-top:2px}
+.ss-map-graphic{height:105px;position:relative;overflow:hidden;margin:11px 0 8px;border:1px solid #8c9e7844;background:linear-gradient(145deg,#283a2b,#53634a 48%,#182a20)}
+.ss-map-grid{position:absolute;inset:0;background:linear-gradient(90deg,#d9e5c01c 1px,transparent 1px),linear-gradient(#d9e5c01c 1px,transparent 1px);background-size:22px 22px;transform:rotate(-8deg) scale(1.2)}
+.ss-map-route{position:absolute;left:12%;top:55%;width:80%;height:2px;background:#d5dca4;transform:rotate(-23deg);box-shadow:0 0 10px #d5dca4}
+.ss-map-point{position:absolute;left:58%;top:33%;color:#f4e6a1;font-size:20px;text-shadow:0 0 12px #fff}
+.ss-map-coord{position:absolute;left:9px;bottom:8px;color:#dbe5ce;font-size:8px;letter-spacing:1px}
+.ss-map-tag{position:absolute;right:8px;top:8px;background:#d6e5ad;color:#1b281b;padding:4px 6px;font-size:7px;font-weight:1000;letter-spacing:1px}
+.ss-intel-stats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #aabb8c33;padding-top:9px}
+.ss-intel-stats div{display:flex;flex-direction:column;gap:3px;border-right:1px solid #aabb8c33;padding-left:9px}
+.ss-intel-stats div:first-child{padding-left:0}
+.ss-intel-stats div:last-child{border:0}
+.ss-intel-stats small{font-size:7px;letter-spacing:1.5px;color:#8fa086}
+.ss-intel-stats b{font-size:17px;color:#e8eddb}
+#lobby .ss-online-card .online-row{width:100%!important;display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+#lobby .ss-online-card .online-row button{margin:0;padding:8px 4px;font-size:8px;border-radius:3px}
+#lobby .ss-online-card #room{width:100%;margin-top:6px;padding:8px;font-size:10px;border-radius:3px;background:#07100d;border:1px solid #66785d}
+#lobby .ss-online-card #status{width:100%;font-size:9px;min-height:12px;margin:5px 0 0;color:#e7d99e}
+.ss-footer{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #d5e0c52b;padding-top:8px;color:#879786;font-size:7px;letter-spacing:1.2px}
+#settingsOpen{z-index:12;top:14px;right:14px;left:auto;width:auto;padding:8px 11px;background:#111c17d9;color:#e9efdc;border:1px solid #b7c79a77;border-radius:3px;font-size:9px;letter-spacing:1px}
+@media(max-width:760px) and (orientation:landscape){
+ #lobby{padding:8px 14px 7px!important}
+ .ss-header{padding-bottom:6px}
+ .ss-brand{font-size:10px}.ss-brand small{font-size:6px}.ss-emblem{width:25px;height:25px;font-size:15px}
+ .ss-header-right{font-size:7px;gap:7px}
+ .ss-main{grid-template-columns:minmax(0,1.15fr) minmax(190px,.75fr);gap:12px;padding:6px 0}
+ .ss-kicker{font-size:7px;margin-bottom:5px}
+ #lobby .ss-hero-title{font-size:clamp(29px,6.5vh,47px)}
+ #lobby .ss-intro{font-size:8px;margin:5px 0 7px}
+ .ss-section-head{font-size:7px;margin-bottom:4px}
+ #lobby .ss-mode-grid{gap:4px}
+ #lobby .mode-tile{min-height:43px;padding:5px 20px 5px 28px}
+ #lobby .mode-tile strong{font-size:8px}
+ #lobby .mode-tile span:not(.ss-mode-icon){font-size:6.5px;margin-top:2px}
+ #lobby .mode-tile .ss-mode-icon{left:7px;top:8px;font-size:12px}
+ #lobby .mode-tile .ss-mode-arrow{right:6px;top:6px;font-size:9px}
+ .ss-action-row{margin-top:5px;gap:5px}
+ #lobby .ss-action-row button{min-height:32px;font-size:8px}
+ #lobby .ss-map-button{font-size:7px}
+ #lobby .ss-map-button small{font-size:6px}
+ #lobby .ss-play-button{font-size:10px}
+ .ss-utility-row{margin-top:4px;gap:4px}
+ #lobby .ss-utility-row button{padding:6px 3px;font-size:7px}
+ .ss-right{gap:6px}
+ .ss-intel-card,.ss-online-card{padding:8px}
+ .ss-card-label{font-size:6px}
+ .ss-location{font-size:16px;margin-top:5px}
+ .ss-location-sub{font-size:6px}
+ .ss-map-graphic{height:58px;margin:6px 0}
+ .ss-intel-stats{padding-top:5px}
+ .ss-intel-stats small{font-size:6px}.ss-intel-stats b{font-size:12px}
+ #lobby .ss-online-card .online-row{margin-top:4px;gap:4px}
+ #lobby .ss-online-card .online-row button{font-size:6px;padding:5px}
+ #lobby .ss-online-card #room{font-size:7px;padding:5px;margin-top:4px}
+ #lobby .ss-online-card #status{font-size:7px;margin-top:3px}
+ .ss-footer{font-size:5.5px;padding-top:5px}
+ #settingsOpen{top:7px;right:7px;padding:5px 7px;font-size:7px}
+}
+@media(max-width:560px) and (orientation:landscape){
+ .ss-right{max-width:none!important}
+ .ss-main{grid-template-columns:minmax(0,1.05fr) minmax(170px,.75fr);gap:8px}
+ .ss-header-right .ss-season{display:none}
+}
+@media(max-height:360px) and (orientation:landscape){
+ #lobby{overflow-y:auto!important;justify-content:flex-start!important}
+ .ss-main{min-height:230px}
+ .ss-footer{margin-top:3px}
+}
+@media(orientation:portrait){
+ #lobby{display:none!important}
+}
+
 </style>
 </head>
 <body>
@@ -319,24 +439,48 @@ button.secondary{background:#29392f;color:white;border:1px solid #66796c}
 <div id="rotateNotice"><div class="rotate-card"><span class="rotate-icon">📱</span><strong>TELEFONU YATAY ÇEVİR</strong><p>SHADOW STRIKE, PUBG tarzı yatay ekranda oynanır.</p></div></div>
 
 <div id="lobby" class="panel">
- <div class="menu-top"><div class="brand-mark">SHADOW STRIKE STUDIOS</div><div class="live-tag">● TACTICAL COMBAT</div></div>
- <div class="menu-title">SHADOW STRIKE</div><div class="menu-sub">OPERATION • TACTICAL WARFARE</div>
- <div class="menu-copy">SAVAŞ ALANI • TAKTİKSEL HAREKÂT<br>Genişletilmiş savaş bölgesi. Modunu seç, ekipmanını hazırla ve göreve başla.</div><div class="menu-top"><div class="live-tag">SEZON 01 • SINIR HATTI</div><div class="live-tag">YERDE SİLAH TOPLA</div></div>
- <div class="section-label">OYUN MODUNU SEÇ</div>
- <div class="mode-grid">
-  <button id="single" class="mode-tile primary"><strong>TEK OYUNCULU</strong><span>10 bot • Eğitim haritası</span></button>
-  <button id="multiMode" class="mode-tile"><strong>ÇOK OYUNCULU</strong><span>Deneysel 1v1 • 32 oyuncu geliştirmede</span></button>
-  <button id="brMode" class="mode-tile"><strong>BATTLE ROYALE</strong><span>Uçak • Paraşüt • 10 bot • Oynanabilir</span></button>
-  <button id="opsMode" class="mode-tile"><strong>OPERASYONLAR</strong><span>Görev tabanlı bot savaşları</span></button>
- </div>
- <div class="lobby-actions"><button id="mapPickerOpen" class="secondary">▦ HARİTA SEÇ <span id="lobbyMapName">SINIR HATTI</span></button><button id="playNow">▶ OYNA</button></div>
- <button id="shopOpen">🛒 SİLAH DÜKKÂNI • KARAKTERLER</button><button id="collectionOpen" class="secondary">GÖREVLER • SİLAH KOLEKSİYONU</button>
- <div class="menu-divider"></div>
- <div class="section-label">ARKADAŞINLA OYNA • DENEYSEL 1v1</div>
- <div class="online-row"><button id="host" class="secondary">ODA OLUŞTUR</button><button id="join" class="secondary">ODAYA KATIL</button></div>
- <input id="room" placeholder="Arkadaşının oda kodu">
- <div id="status">Eğitim modu hazır.</div>
- <div class="menu-foot">Çok oyunculu 32 kişilik mod ve Battle Royale henüz geliştirme aşamasında. Bu sürüm mobil tarayıcı prototipidir. Menüdeki asker gerçek zamanlı 3D modeldir.</div>
+ <header class="ss-header">
+  <div class="ss-brand"><span class="ss-emblem">✦</span><span>SHADOW STRIKE<small>TACTICAL OPERATIONS</small></span></div>
+  <div class="ss-header-right"><span class="ss-season">SEZON 01 <b>•</b> SINIR HATTI</span><span class="ss-online"><i></i> SAVAŞA HAZIR</span></div>
+ </header>
+ <main class="ss-main">
+  <section class="ss-left">
+   <div class="ss-kicker">OPERASYON MERKEZİ <span> / </span> 01</div>
+   <div class="ss-hero-title">SAVAŞA<br><em>HAZIRLAN.</em></div>
+   <p class="ss-intro">Bir mod seç. Teçhizatını kuşan. Savaş alanına in.</p>
+   <div class="ss-section-head"><span>GÖREV TÜRÜNÜ SEÇ</span><small>01 — 04</small></div>
+   <div class="mode-grid ss-mode-grid">
+    <button id="single" class="mode-tile primary"><span class="ss-mode-icon">◈</span><strong>TEK OYUNCULU</strong><span>10 bot • Serbest çatışma</span><b class="ss-mode-arrow">↗</b></button>
+    <button id="brMode" class="mode-tile"><span class="ss-mode-icon">⌁</span><strong>BATTLE ROYALE</strong><span>Uçak • Paraşüt • 10 bot</span><b class="ss-mode-arrow">↗</b></button>
+    <button id="opsMode" class="mode-tile"><span class="ss-mode-icon">✚</span><strong>OPERASYONLAR</strong><span>Görev tabanlı savaş</span><b class="ss-mode-arrow">↗</b></button>
+    <button id="multiMode" class="mode-tile"><span class="ss-mode-icon">⌘</span><strong>ÇOK OYUNCULU</strong><span>Deneysel 1v1 • 32 kişi geliştirmede</span><b class="ss-mode-arrow">↗</b></button>
+   </div>
+   <div class="ss-action-row">
+    <button id="mapPickerOpen" class="ss-map-button">▦ <span>HARİTA<small id="lobbyMapName">SINIR HATTI</small></span></button>
+    <button id="playNow" class="ss-play-button">SAVAŞA GİR <b>➜</b></button>
+   </div>
+   <div class="ss-utility-row">
+    <button id="shopOpen">▣ &nbsp; SİLAH DÜKKÂNI</button>
+    <button id="collectionOpen" class="secondary">◇ &nbsp; GÖREVLER & KOLEKSİYON</button>
+   </div>
+  </section>
+  <aside class="ss-right">
+   <div class="ss-intel-card">
+    <div class="ss-card-label">SAHA RAPORU <span>LIVE / 01</span></div>
+    <div class="ss-location">SINIR HATTI</div>
+    <div class="ss-location-sub">DAĞLIK BÖLGE • TÜRKİYE</div>
+    <div class="ss-map-graphic"><div class="ss-map-grid"></div><div class="ss-map-route"></div><span class="ss-map-point">●</span><span class="ss-map-coord">38° N / 36° E</span><span class="ss-map-tag">AKTİF BÖLGE</span></div>
+    <div class="ss-intel-stats"><div><small>BOT</small><b>10</b></div><div><small>OYUN MODU</small><b>PvE</b></div><div><small>HARİTA</small><b>01</b></div></div>
+   </div>
+   <div class="ss-online-card">
+    <div class="ss-card-label">ARKADAŞINLA OYNA <span>1v1 BETA</span></div>
+    <div class="online-row"><button id="host" class="secondary">ODA OLUŞTUR</button><button id="join" class="secondary">ODAYA KATIL</button></div>
+    <input id="room" placeholder="Arkadaşının oda kodu">
+    <div id="status">Eğitim modu hazır.</div>
+   </div>
+  </aside>
+ </main>
+ <footer class="ss-footer"><span>SHADOW STRIKE STUDIOS</span><span>BU SÜRÜM MOBİL TARAYICI PROTOTİPİDİR • 32 KİŞİLİK ÇEVRİMİÇİ MOD GELİŞTİRİLİYOR</span></footer>
 </div>
 
 <div id="mapSelect">
