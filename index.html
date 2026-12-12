@@ -846,9 +846,18 @@ function createBattleRoyaleDrop(){
  const tail=new THREE.Mesh(new THREE.BoxGeometry(1.2,.14,5.2),bodyMat);tail.position.x=-3.7;plane.add(tail);
  const fin=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.35,.18),bodyMat);fin.position.set(-3.8,.65,0);plane.add(fin);
  const cockpit=new THREE.Mesh(new THREE.BoxGeometry(2.1,.58,.92),glassMat);cockpit.position.x=3.05;plane.add(cockpit);
+ // Nakliye uçağına motor kaportaları, pervane ve kuyruk işaretleri.
+ for(const z of [-4.4,4.4]){
+  const engine=new THREE.Mesh(new THREE.CylinderGeometry(.38,.46,2.1,12),bodyMat);engine.rotation.z=Math.PI/2;engine.position.set(.1,-.08,z);plane.add(engine);
+  const propHub=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.28,10),glassMat);propHub.rotation.z=Math.PI/2;propHub.position.set(1.2,-.08,z);plane.add(propHub);
+  for(let b=0;b<3;b++){const blade=new THREE.Mesh(new THREE.BoxGeometry(.08,1.15,.16),bodyMat);blade.position.set(1.36,-.08,z);blade.rotation.x=b*Math.PI/3;plane.add(blade);}
+ }
+ const stripe=new THREE.Mesh(new THREE.BoxGeometry(1.25,.035,1.08),new THREE.MeshStandardMaterial({color:0xb5a16a,roughness:.8}));stripe.position.set(-3.1,.43,0);plane.add(stripe);
  plane.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});scene.add(plane);
  const chute=new THREE.Group(),canopy=new THREE.Mesh(new THREE.SphereGeometry(3.25,16,9,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0xc6a85e,roughness:.8,side:THREE.DoubleSide}));
  canopy.scale.y=.72;chute.add(canopy);
+ const panelColors=[0x9e563d,0xd0b66e,0x596c50,0xc6a85e,0x9e563d,0xd0b66e,0x596c50,0xc6a85e];
+ for(let j=0;j<8;j++){const panel=new THREE.Mesh(new THREE.SphereGeometry(3.27,5,9,j*Math.PI/4,Math.PI/4+.012,0,Math.PI/2),new THREE.MeshStandardMaterial({color:panelColors[j],roughness:.86,side:THREE.DoubleSide}));panel.scale.y=.72;chute.add(panel);}
  const cordMat=new THREE.LineBasicMaterial({color:0xe8e0c9,transparent:true,opacity:.9});
  for(let j=0;j<8;j++){const a=j*Math.PI/4,x=Math.cos(a)*2.8,z=Math.sin(a)*2.8;const cord=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,0,z),new THREE.Vector3(Math.cos(a)*.55,-3.8,Math.sin(a)*.55)]),cordMat);chute.add(cord);}
  scene.add(chute);battleRoyaleDrop={plane,chute,elapsed:0,landed:false};
@@ -963,7 +972,7 @@ function animate(){
  if(!collidesAt(camera.position.x,nextZ,radius))camera.position.z=nextZ;
  if(battleRoyaleDrop&&!battleRoyaleDrop.landed){
   battleRoyaleDrop.elapsed+=dt;playerHeight=Math.max(0,playerHeight-4.6*dt);verticalVelocity=-4.6;
-  const p=battleRoyaleDrop.plane;p.position.set(-105+battleRoyaleDrop.elapsed*13,terrainHeight(-105+battleRoyaleDrop.elapsed*13,camera.position.z-16)+56,camera.position.z-16);p.rotation.y=Math.PI/2;
+  const p=battleRoyaleDrop.plane;p.position.set(-105+battleRoyaleDrop.elapsed*13,terrainHeight(-105+battleRoyaleDrop.elapsed*13,camera.position.z-16)+56,camera.position.z-16);p.rotation.y=0;
   battleRoyaleDrop.chute.position.set(camera.position.x,camera.position.y+4.1,camera.position.z-1.1);
   if(playerHeight<=0){battleRoyaleDrop.landed=true;scene.remove(battleRoyaleDrop.plane);scene.remove(battleRoyaleDrop.chute);battleRoyaleDrop=null;verticalVelocity=0;onGround=true;$('hint').textContent='BATTLE ROYALE • HAYATTA KAL • 10 BOT';$('missionHud').style.display='block';status('İniş tamamlandı! Silahları topla, 10 bota karşı hayatta kal.');}
  }else{
