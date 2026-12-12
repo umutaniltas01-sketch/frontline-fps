@@ -5,8 +5,7 @@
 <title>OPERATION: SHADOW STRIKE</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101812;color:#fff;font-family:system-ui,Arial;touch-action:none}
-body:before{content:"";position:fixed;inset:0;z-index:2;pointer-events:none;background:linear-gradient(110deg,#07100be8 0%,#0c1712c9 48%,#10181270 100%),radial-gradient(ellipse at 78% 48%,#73856855,transparent 55%)}
- body.in-game:before{display:none!important}
+body:not(.in-game):before{content:"";position:fixed;inset:0;z-index:2;pointer-events:none;background:linear-gradient(110deg,#07100be8 0%,#0c1712c9 48%,#10181270 100%),radial-gradient(ellipse at 78% 48%,#73856855,transparent 55%)}
 
 #rotateNotice{display:none;position:fixed;inset:0;z-index:30;background:linear-gradient(145deg,#0b1510,#26382a);align-items:center;justify-content:center;text-align:center;padding:28px}
 #rotateNotice .rotate-card{max-width:300px}
@@ -695,9 +694,9 @@ function makeScene(){
   for(let i=0;i<34;i++){const x=Math.random()*1024,y=65+Math.random()*170,r=18+Math.random()*42,g=skyCtx.createRadialGradient(x,y,2,x,y,r);g.addColorStop(0,'rgba(245,246,231,.16)');g.addColorStop(1,'rgba(245,246,231,0)');skyCtx.fillStyle=g;skyCtx.fillRect(x-r,y-r,r*2,r*2);}
   const skyTexture=new THREE.CanvasTexture(skyCanvas);skyTexture.mapping=THREE.EquirectangularReflectionMapping;skyTexture.colorSpace=THREE.SRGBColorSpace;scene.background=skyTexture;
  camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,650);camera.position.set(0,1.7,7);scene.add(camera);
- mobileQualityMode=matchMedia('(max-width: 700px)').matches;const mobileQuality=mobileQualityMode;renderer=new THREE.WebGLRenderer({antialias:!mobileQuality});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,mobileQuality?1:1.5));renderer.shadowMap.enabled=!mobileQuality;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.06;renderer.info.autoReset=true;$('game').appendChild(renderer.domElement);
- scene.add(new THREE.HemisphereLight(0xdce8df,0x394335,2.15));const fillLight=new THREE.DirectionalLight(0xb8c9dc,.38);fillLight.position.set(12,8,-10);scene.add(fillLight);
- const sun=new THREE.DirectionalLight(0xffedcf,2.45);sun.position.set(-8,16,9);sun.castShadow=true;sun.shadow.mapSize.set(mobileQuality?512:1024,mobileQuality?512:1024);sun.shadow.camera.left=-220;sun.shadow.camera.right=220;sun.shadow.camera.top=220;sun.shadow.camera.bottom=-220;sun.shadow.bias=-0.00015;scene.add(sun);
+ mobileQualityMode=matchMedia('(max-width: 700px)').matches;const mobileQuality=mobileQualityMode;renderer=new THREE.WebGLRenderer({antialias:!mobileQuality});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,mobileQuality?1:1.5));renderer.shadowMap.enabled=!mobileQuality;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.38;renderer.info.autoReset=true;$('game').appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xeaf3ff,0x77766b,3.0));const fillLight=new THREE.DirectionalLight(0xd5e5ff,.72);fillLight.position.set(12,8,-10);scene.add(fillLight);
+ const sun=new THREE.DirectionalLight(0xfff2d8,3.0);sun.position.set(-8,16,9);sun.castShadow=true;sun.shadow.mapSize.set(mobileQuality?512:1024,mobileQuality?512:1024);sun.shadow.camera.left=-220;sun.shadow.camera.right=220;sun.shadow.camera.top=220;sun.shadow.camera.bottom=-220;sun.shadow.bias=-0.00015;scene.add(sun);
  // Prosedürel arazi dokusu: düz, tek renkli zemin yerine doğal çim/toprak görünümü.
  const terrainCanvas=document.createElement('canvas');terrainCanvas.width=512;terrainCanvas.height=512;
  const terrainCtx=terrainCanvas.getContext('2d'),terrainPixels=terrainCtx.createImageData(512,512),bumpCanvas=document.createElement('canvas');bumpCanvas.width=512;bumpCanvas.height=512;const bumpCtx=bumpCanvas.getContext('2d'),bumpPixels=bumpCtx.createImageData(512,512);
