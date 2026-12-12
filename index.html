@@ -640,7 +640,18 @@ button.secondary{background:#29392f;color:white;border:1px solid #66796c}
 const $=id=>document.getElementById(id);
 let scene,camera,renderer,menuRenderer,menuScene,menuCamera,menuSoldier,rebuildPreviewSoldier,mobileQualityMode=false,peer,conn,isHost=false,started=false,remote=null,remoteBody=null;
 let soldierAsset=null,soldierSkeletonClone=null,soldierAssetLoading=false;
-let refreshBotHealthBar=()=>{};
+function refreshBotHealthBar(bot){
+ const ctx=bot&&bot.userData&&bot.userData.healthContext,canvas=bot&&bot.userData&&bot.userData.healthCanvas;
+ if(!ctx||!canvas)return;
+ const hp=Math.max(0,bot.userData.hp||0),ratio=Math.max(0,Math.min(1,hp/250));
+ ctx.clearRect(0,0,256,64);ctx.fillStyle='rgba(5,10,15,.88)';ctx.fillRect(3,3,250,58);
+ ctx.strokeStyle='#e8edf2';ctx.lineWidth=3;ctx.strokeRect(3,3,250,58);
+ ctx.fillStyle='#29343b';ctx.fillRect(12,12,232,22);
+ ctx.fillStyle=ratio>.5?'#45d66b':ratio>.25?'#f0c34d':'#ed5148';ctx.fillRect(12,12,232*ratio,22);
+ ctx.fillStyle='#fff';ctx.font='bold 20px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(Math.ceil(hp)+' / 250',128,47);
+ if(bot.userData.healthTexture)bot.userData.healthTexture.needsUpdate=true;
+}
+
 let health=100,ammo=30,reserve=90,yaw=0,pitch=0,recoil=0,lastShot=0,isReloading=false,reloadUntil=0,isFireHeld=false,keys={},move={x:0,y:0},touchLook=null;
  let collisionBoxes=[],verticalVelocity=0,playerHeight=0,onGround=true,crouching=false,sprinting=false,inVehicle=null,vehicles=[],micStream=null,voiceCall=null,voiceEnabled=false;
 let battleRoyaleDrop=null;
@@ -974,19 +985,9 @@ function makeScene(){
   const material=new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false});
   const sprite=new THREE.Sprite(material);sprite.scale.set(1.35,.34,1);sprite.position.set(0,2.35,0);sprite.renderOrder=20;
   bot.add(sprite);bot.userData.healthCanvas=canvas;bot.userData.healthContext=ctx;bot.userData.healthTexture=texture;bot.userData.healthSprite=sprite;
-  updateBotHealthBar(bot);
+  refreshBotHealthBar(bot);
  }
- function updateBotHealthBar(bot){
-  const ctx=bot.userData.healthContext,canvas=bot.userData.healthCanvas;if(!ctx||!canvas)return;
-  const hp=Math.max(0,bot.userData.hp||0),ratio=Math.max(0,Math.min(1,hp/250));
-  ctx.clearRect(0,0,256,64);ctx.fillStyle='rgba(5,10,15,.88)';ctx.fillRect(3,3,250,58);
-  ctx.strokeStyle='#e8edf2';ctx.lineWidth=3;ctx.strokeRect(3,3,250,58);
-  ctx.fillStyle='#29343b';ctx.fillRect(12,12,232,22);
-  ctx.fillStyle=ratio>.5?'#45d66b':ratio>.25?'#f0c34d':'#ed5148';ctx.fillRect(12,12,232*ratio,22);
-  ctx.fillStyle='#fff';ctx.font='bold 20px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(Math.ceil(hp)+' / 250',128,47);
-  bot.userData.healthTexture.needsUpdate=true;
- }
- refreshBotHealthBar=updateBotHealthBar;
+
  // PUBG esintili, detaylı düşük poligon asker modeli.
  function createSoldier(teamColor=0x9fcdf4,withRifle=true,gender='male'){
   const soldier=new THREE.Group(),cloth=new THREE.MeshStandardMaterial({color:teamColor,roughness:.82});
