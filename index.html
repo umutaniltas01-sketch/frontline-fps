@@ -201,7 +201,7 @@ button.secondary{background:#29392f;color:white;border:1px solid #66796c}
   padding:clamp(12px,2.6vw,34px) clamp(14px,3.2vw,46px);
   overflow:hidden;border:0;border-radius:0;
   background:
-    linear-gradient(90deg,#080e0deF 0%,#0b1512ed 37%,#0b15129c 55%,#0a100d22 100%),
+    linear-gradient(90deg,#080e0deF 0%,#0b1512dd 32%,#0b151277 49%,#0a100d08 74%,#0a100d00 100%),
     linear-gradient(0deg,#050907d9 0%,transparent 48%),
     radial-gradient(ellipse at 77% 44%,#c2b88b55 0%,transparent 31%),
     linear-gradient(135deg,#42544800 0%,#7a806b22 48%,#c0b28b33 100%);
@@ -1051,7 +1051,7 @@ function makeScene(){
  const avatar=createSoldier(0x9fcdf4,true,characterGender);avatar.visible=false;scene.add(avatar);remoteBody=avatar;
  // Ana menüde ayrı sahnede render edilen gerçek 3D asker vitrini.
  menuScene=new THREE.Scene();menuScene.background=new THREE.Color(0x657568);menuScene.fog=new THREE.Fog(0x657568,15,32);
- menuCamera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,80);menuCamera.position.set(2.15,1.58,7.0);menuCamera.lookAt(2.15,1.02,0);
+ menuCamera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,80);menuCamera.position.set(1.15,1.58,7.0);menuCamera.lookAt(1.15,1.02,0);
  menuScene.add(new THREE.HemisphereLight(0xe5eddf,0x293329,2.1));
  const menuKey=new THREE.DirectionalLight(0xffe3b4,3.1);menuKey.position.set(-3,7,5);menuKey.castShadow=false;menuScene.add(menuKey);
  const menuRim=new THREE.DirectionalLight(0x9eb8c9,1.7);menuRim.position.set(5,4,-4);menuScene.add(menuRim);
