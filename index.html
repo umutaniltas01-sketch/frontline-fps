@@ -6,6 +6,7 @@
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101812;color:#fff;font-family:system-ui,Arial;touch-action:none}
 body:before{content:"";position:fixed;inset:0;z-index:2;pointer-events:none;background:linear-gradient(110deg,#07100be8 0%,#0c1712c9 48%,#10181270 100%),radial-gradient(ellipse at 78% 48%,#73856855,transparent 55%)}
+ body.in-game:before{display:none!important}
 
 #rotateNotice{display:none;position:fixed;inset:0;z-index:30;background:linear-gradient(145deg,#0b1510,#26382a);align-items:center;justify-content:center;text-align:center;padding:28px}
 #rotateNotice .rotate-card{max-width:300px}
@@ -1084,7 +1085,7 @@ function setStatus(t){status(t)}
 function startGame(){
  if(started)return;
  if(screen.orientation&&screen.orientation.lock){screen.orientation.lock('landscape').catch(()=>{});}
- started=true;$('lobby').style.setProperty('display','none','important');$('mapSelect').style.display='none';$('hud').style.display='block';$('controls').style.display='block';setStatus('');
+ started=true;document.body.classList.add('in-game');$('lobby').style.setProperty('display','none','important');$('mapSelect').style.display='none';$('hud').style.display='block';$('controls').style.display='block';setStatus('');
  if(remoteBody)remoteBody.visible=!singlePlayer;
  bots.forEach(b=>b.visible=singlePlayer&&b.userData.alive);
  $('hint').textContent=singlePlayer?'DAĞLIK BÖLGE • 10 BOT • Araçlara yaklaş ve bin':'Joystick ile hareket et • sağ taraftan bak';
