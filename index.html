@@ -1094,33 +1094,48 @@ function makeScene(){
  }
  async function loadPremiumSoldier(){
   if(soldierAssetLoading||soldierAsset)return;soldierAssetLoading=true;
+  const showModelMessage=(message,isError=false)=>{
+   let el=document.getElementById('modelLoadNotice');
+   if(!el){el=document.createElement('div');el.id='modelLoadNotice';el.style.cssText='position:fixed;z-index:99999;left:50%;top:12px;transform:translateX(-50%);max-width:92vw;padding:10px 14px;border-radius:10px;background:rgba(12,18,24,.94);color:#fff;font:600 13px system-ui;text-align:center;border:1px solid '+(isError?'#ed625d':'#d6b46a');document.body.appendChild(el);}
+   el.textContent=message;el.style.borderColor=isError?'#ed625d':'#d6b46a';
+  };
   try{
-   let GLTFLoader,clone;
-   try{
-    const modules=await Promise.all([
-     import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js'),
-     import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js')
-    ]);
-    GLTFLoader=modules[0].GLTFLoader;clone=modules[1].clone;
-   }catch(moduleError){
-    console.warn('CDN module yüklenemedi, yedek kaynak deneniyor.',moduleError);
-    const modules=await Promise.all([
-     import('https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js'),
-     import('https://esm.sh/three@0.160.0/examples/jsm/utils/SkeletonUtils.js')
-    ]);
-    GLTFLoader=modules[0].GLTFLoader;clone=modules[1].clone;
+   showModelMessage('3D asker modeli yükleniyor…');
+   let GLTFLoader,clone,lastModuleError;
+   const moduleSources=[
+    ['https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js','https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js'],
+    ['https://unpkg.com/three@0.160.0/examples/jsm/loaders/GLTFLoader.js','https://unpkg.com/three@0.160.0/examples/jsm/utils/SkeletonUtils.js'],
+    ['https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js','https://esm.sh/three@0.160.0/examples/jsm/utils/SkeletonUtils.js']
+   ];
+   for(const pair of moduleSources){
+    try{
+     const mods=await Promise.all([import(pair[0]),import(pair[1])]);
+     GLTFLoader=mods[0].GLTFLoader;clone=mods[1].clone;
+     if(GLTFLoader&&clone)break;
+    }catch(e){lastModuleError=e;}
    }
-   if(!GLTFLoader||!clone)throw new Error('GLB yükleyici modülleri bulunamadı.');
+   if(!GLTFLoader||!clone)throw new Error('3D yükleyici indirilemedi: '+(lastModuleError?.message||'CDN bağlantısı'));
    soldierSkeletonClone=clone;
-   const loader=new GLTFLoader();
-   const gltf=await loader.loadAsync('https://cdn.jsdelivr.net/gh/umutaniltas01-sketch/frontline-fps@main/Military_Male_03.glb');
+   const loader=new GLTFLoader();loader.setCrossOrigin('anonymous');
+   const modelUrls=[
+    'https://raw.githubusercontent.com/umutaniltas01-sketch/frontline-fps/main/Military_Male_03.glb',
+    'https://cdn.jsdelivr.net/gh/umutaniltas01-sketch/frontline-fps@main/Military_Male_03.glb'
+   ];
+   let gltf,lastAssetError;
+   for(const url of modelUrls){
+    try{gltf=await loader.loadAsync(url);if(gltf?.scene)break;}catch(e){lastAssetError=e;}
+   }
+   if(!gltf?.scene)throw new Error('Asker dosyası indirilemedi: '+(lastAssetError?.message||'dosyaya erişilemiyor'));
    soldierAsset=gltf.scene;
    if(remoteBody)attachPremiumSoldier(remoteBody);
    if(menuSoldier)attachPremiumSoldier(menuSoldier);
    bots.forEach(b=>attachPremiumSoldier(b));
-   console.info('SHADOW STRIKE: Ücretsiz 3D asker modeli yüklendi.');
+   showModelMessage('3D asker modeli yüklendi ✓');
+   console.info('SHADOW STRIKE: GLB asker modeli yüklendi.');
+   setTimeout(()=>{const el=document.getElementById('modelLoadNotice');if(el)el.remove();},4500);
   }catch(error){
-   console.error('SHADOW STRIKE: GLB model yüklenemedi:',error);const statusEl=document.getElementById('status');if(statusEl)statusEl.textContent='3D asker modeli yüklenemedi: '+(error&&error.message?error.message:'Bağlantı veya model hatası')+'. Eski askerler geçici olarak gösteriliyor.';
+   console.error('SHADOW STRIKE GLB LOAD ERROR:',error);
+   showModelMessage('3D ASKER YÜKLENEMEDİ: '+(error?.message||'Bağlantı hatası'),true);
   }finally{soldierAssetLoading=false;}
  }
 
