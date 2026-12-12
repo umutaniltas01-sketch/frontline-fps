@@ -1087,7 +1087,7 @@ function makeScene(){
   model.traverse(o=>{if(o.isMesh){o.visible=true;o.castShadow=false;o.receiveShadow=false;o.frustumCulled=true;}});
   const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
   if(size.y>0){
-   const scale=1.20/size.y;model.scale.setScalar(scale);
+   const scale=.80/size.y;model.scale.setScalar(scale);
    model.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);
   }
   holder.add(model);holder.userData.premiumSoldier=model;
