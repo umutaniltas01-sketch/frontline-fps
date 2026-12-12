@@ -1168,6 +1168,8 @@ function makeScene(){
   bot.userData={hp:250,alive:true,team:i%2,phase:Math.random()*6.28,shotCooldown:1+Math.random()*2};
   createBotHealthBar(bot);bot.visible=false;scene.add(bot);bots.push(bot);
  }
+ // GLB yükleyicisi makeScene içindeki karakter yardımcılarıyla aynı kapsamda çalışmalı.
+ loadPremiumSoldier();
  window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(menuCamera&&menuRenderer){const box=$('soldierPreview');const w=Math.max(1,box.clientWidth),h=Math.max(1,box.clientHeight);menuRenderer.setSize(w,h,false);menuCamera.aspect=w/h;menuCamera.updateProjectionMatrix();}renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5))});
 }
 function setStatus(t){status(t)}
@@ -1515,7 +1517,6 @@ $('lookzone').addEventListener('touchstart',e=>{let t=e.changedTouches[0];touchL
 $('lookzone').addEventListener('touchmove',e=>{if(!touchLook)return;for(const t of e.changedTouches)if(t.identifier===touchLook.id){look(t.clientX-touchLook.x,t.clientY-touchLook.y);touchLook.x=t.clientX;touchLook.y=t.clientY}},{passive:true});
 $('lookzone').addEventListener('touchend',()=>touchLook=null);
 makeScene();
-loadPremiumSoldier();
 })();}catch(error){const el=document.getElementById('status');if(el)el.textContent='Oyun başlatılırken hata oluştu: '+(error&&error.message?error.message:'Bilinmeyen hata');console.error('SHADOW STRIKE:',error);}};
  function loadThree(urls,index=0){
   if(window.THREE){boot();return;}
